@@ -230,17 +230,20 @@ struct BannerOverlay: View {
     }
 
     private func action(_ title: String, _ run: @escaping () -> Void) -> some View {
-        Button(title, action: run)
-            .font(.subheadline.bold())
-            .foregroundColor(Theme.accent)
-            .frame(minHeight: 44)
+        Button(action: run) {
+            Text(title)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .font(.subheadline.bold())
+        .foregroundColor(Theme.accent)
     }
 
     private func close(_ kind: BannerKind) -> some View {
         Button {
             model.dismiss(kind)
         } label: {
-            Image(systemName: "xmark").frame(width: 44, height: 44)
+            Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Закрыть")
     }
@@ -279,15 +282,20 @@ struct NextCardOverlay: View {
                     Text("Через \(seconds) с").foregroundColor(.secondary).monospacedDigit()
                 }
                 HStack(spacing: 24) {
-                    Button("Отмена") {
+                    Button {
                         model.userTouched()
                         model.nextCard = nil
+                    } label: {
+                        choice("Отмена")
                     }
-                    Button("Включить") { model.playNext(automatic: false) }
-                        .font(.body.bold())
-                        .foregroundColor(Theme.accent)
+                    Button {
+                        model.playNext(automatic: false)
+                    } label: {
+                        choice("Включить")
+                    }
+                    .font(.body.bold())
+                    .foregroundColor(Theme.accent)
                 }
-                .frame(minHeight: 44)
             }
             .padding(16)
             .frame(maxWidth: 360, alignment: .leading)
@@ -295,6 +303,12 @@ struct NextCardOverlay: View {
             .foregroundColor(.white)
             .padding()
         }
+    }
+
+    private func choice(_ title: String) -> some View {
+        Text(title)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -324,6 +338,8 @@ struct LockOverlay: View {
                 .accessibilityAction { model.unlock() }
             }
         }
+        // Во всю ширину, иначе черта под кнопкой получает ширину самой кнопки.
+        .frame(maxWidth: .infinity)
         .padding(.bottom, 40)
         // Под кнопкой, не сдвигая её: над ней место подсказки.
         .overlay(alignment: .bottom) {
@@ -340,9 +356,13 @@ struct LockOverlay: View {
                     .frame(width: geometry.size.width * CGFloat(min(1, max(0, model.position / model.duration))))
             }
         }
-        .frame(height: 3)
+        .frame(height: 4)
+        // Тёмная подложка: на светлом кадре черту иначе не видно.
+        .padding(3)
+        .background(Capsule().fill(Color.black.opacity(0.75)))
         .padding(.horizontal, 24)
-        .padding(.bottom, 16)
+        // Низко, чтобы не задевать реплику субтитров; домашняя полоска ниже безопасной зоны.
+        .padding(.bottom, 2)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

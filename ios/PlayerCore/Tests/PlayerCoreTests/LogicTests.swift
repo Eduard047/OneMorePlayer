@@ -551,6 +551,13 @@ final class AudioTests: XCTestCase {
 }
 
 final class MediaAndStoreTests: XCTestCase {
+    func testNameSearch() {
+        XCTAssertTrue(NameSearch.matches("Сериал", query: ""))
+        XCTAssertTrue(NameSearch.matches("Сериал", query: "  "))
+        XCTAssertTrue(NameSearch.matches("Сериал", query: " сер "))
+        XCTAssertFalse(NameSearch.matches("Сериал", query: "яяя"))
+    }
+
     func testMediaSupport() {
         XCTAssertTrue(MediaSupport.isVideo(fileName: "a.MP4"))
         XCTAssertTrue(MediaSupport.isVideo(fileName: "a.mkv"))

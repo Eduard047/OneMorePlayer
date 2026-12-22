@@ -39,14 +39,31 @@ struct PlayerView: View {
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(.dark)
         .sheet(item: $model.sheet) { sheet in
-            switch sheet {
-            case .sound: SoundSheet(model: model, settings: settings)
-            case .more: MoreSheet(model: model, settings: settings, pip: model.pip)
-            case .frameMap: FrameMapSheet(model: model)
-            case .lineSearch: LineSearchSheet(model: model)
-            }
+            sheetContent(sheet).opaqueSheetBackground()
         }
         .onAppear { model.start() }
         .onDisappear { model.close() }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: PlayerSheet) -> some View {
+        switch sheet {
+        case .sound: SoundSheet(model: model, settings: settings)
+        case .more: MoreSheet(model: model, settings: settings, pip: model.pip)
+        case .frameMap: FrameMapSheet(model: model)
+        case .lineSearch: LineSearchSheet(model: model)
+        }
+    }
+}
+
+private extension View {
+    /// Стеклянную шторку в пол-экрана над ярким видео не прочитать: фон сплошной.
+    @ViewBuilder
+    func opaqueSheetBackground() -> some View {
+        if #available(iOS 16.4, *) {
+            presentationBackground(Color(UIColor.systemGroupedBackground))
+        } else {
+            self
+        }
     }
 }

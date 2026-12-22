@@ -111,14 +111,17 @@ struct VideoCard: View {
         } label: {
             Label("Отметить просмотренным", systemImage: "checkmark.circle")
         }
-        Button {
-            app.store.update(item.id) {
-                $0.watched = false
-                $0.position = 0
+        // Без места и без отметки о просмотре забывать нечего.
+        if state.position > 0 || state.watched {
+            Button {
+                app.store.update(item.id) {
+                    $0.watched = false
+                    $0.position = 0
+                }
+                app.storeChanged()
+            } label: {
+                Label("Забыть место остановки", systemImage: "arrow.counterclockwise")
             }
-            app.storeChanged()
-        } label: {
-            Label("Забыть место остановки", systemImage: "arrow.counterclockwise")
         }
         Button {
             Task {

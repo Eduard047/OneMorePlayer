@@ -1,5 +1,14 @@
 import Foundation
 
+/// Поиск по имени в библиотеке: и видео, и папки.
+public enum NameSearch {
+    /// Пустой запрос подходит всему.
+    public static func matches(_ name: String, query: String) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return needle.isEmpty || name.localizedCaseInsensitiveContains(needle)
+    }
+}
+
 /// Что открывает системный движок AVPlayer.
 public enum MediaSupport {
     public static let playable: Set<String> = ["mp4", "mov", "m4v"]

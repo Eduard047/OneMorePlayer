@@ -123,7 +123,8 @@ final class PlayerModel: ObservableObject {
     private var hintWaiting = false
     private var started = false
     private(set) var closed = false
-    private var failed = false
+    /// Видео не открылось: на панели остаются только «назад», название и «ещё».
+    @Published private(set) var failed = false
 
     var now: Double { ProcessInfo.processInfo.systemUptime }
 

@@ -13,9 +13,11 @@ struct ControlsView: View {
         VStack(spacing: 0) {
             top
             Spacer(minLength: 0)
-            center
-            Spacer(minLength: 0)
-            bottom
+            if !model.failed {
+                center
+                Spacer(minLength: 0)
+                bottom
+            }
         }
         .foregroundColor(.white)
     }
@@ -29,9 +31,11 @@ struct ControlsView: View {
                 .truncationMode(.middle)
                 .allowsHitTesting(false)
             Spacer(minLength: 8)
-            PanelButton("captions.bubble", label: "Звук и субтитры", id: "player.sound") {
-                model.userTouched()
-                model.sheet = .sound
+            if !model.failed {
+                PanelButton("captions.bubble", label: "Звук и субтитры", id: "player.sound") {
+                    model.userTouched()
+                    model.sheet = .sound
+                }
             }
             PanelButton("ellipsis.circle", label: "Ещё", id: "player.more") {
                 model.userTouched()
@@ -134,7 +138,7 @@ struct PanelButton: View {
             HStack(spacing: 6) {
                 Image(systemName: icon).font(.system(size: size))
                 if let title {
-                    Text(title).font(.subheadline)
+                    Text(title).font(.subheadline).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .frame(minWidth: side, minHeight: side)

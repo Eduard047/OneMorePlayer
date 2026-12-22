@@ -48,17 +48,24 @@ struct MoreSheet: View {
                 Text(TimeFormat.speed(model.baseSpeed)).font(.title3.monospacedDigit())
                 Spacer()
                 Button("−") { model.setSpeed(model.baseSpeed - SpeedRules.step) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(CompactButtonStyle())
                     .accessibilityLabel("Медленнее")
                 Button("+") { model.setSpeed(model.baseSpeed + SpeedRules.step) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(CompactButtonStyle())
                     .accessibilityLabel("Быстрее")
             }
             HStack {
                 ForEach(SpeedRules.presets, id: \.self) { value in
-                    Button(TimeFormat.speed(value)) { model.setSpeed(value) }
-                        .buttonStyle(.borderless)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                    Button {
+                        model.setSpeed(value)
+                    } label: {
+                        Text(TimeFormat.speed(value))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
                 }
             }
         }
@@ -83,9 +90,9 @@ struct MoreSheet: View {
         Section {
             HStack {
                 Button(model.abLoop.a.map { "A: \(TimeFormat.clock($0))" } ?? "Отметить A") { model.setPointA() }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(CompactButtonStyle())
                 Button(model.abLoop.b.map { "B: \(TimeFormat.clock($0))" } ?? "Отметить B") { model.setPointB() }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(CompactButtonStyle())
                     .disabled(model.abLoop.a == nil)
                 Spacer()
                 if model.abLoop.a != nil {
@@ -166,8 +173,8 @@ struct MoreSheet: View {
                 HStack {
                     Text("По кадрам")
                     Spacer()
-                    Button("Назад") { model.stepFrame(-1) }.buttonStyle(.bordered)
-                    Button("Вперёд") { model.stepFrame(1) }.buttonStyle(.bordered)
+                    Button("Назад") { model.stepFrame(-1) }.buttonStyle(CompactButtonStyle())
+                    Button("Вперёд") { model.stepFrame(1) }.buttonStyle(CompactButtonStyle())
                 }
                 Toggle("Пропускать тишину", isOn: Binding(get: { settings.skipSilence },
                                                    set: { _ in model.toggleSkipSilence() }))
@@ -205,5 +212,24 @@ struct MoreSheet: View {
             }
         }
         .foregroundColor(.secondary)
+    }
+}
+
+/// Выглядит как маленькая кнопка с подложкой, а нажимается по площади 44×44.
+struct CompactButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let color = enabled ? Theme.accent : Color.gray
+        configuration.label
+            .foregroundColor(color)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 32, minHeight: 32)
+            .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.4 : 0.2)))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+            // Строка списка не растёт: лишнее место берётся из её полей.
+            .padding(.vertical, -6)
     }
 }

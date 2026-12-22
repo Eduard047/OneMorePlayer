@@ -32,9 +32,8 @@ struct LibraryView: View {
     @State private var showSettings = false
 
     private var sorted: [VideoItem] {
-        let needle = query.trimmingCharacters(in: .whitespaces)
-        return library.items
-            .filter { needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle) }
+        library.items
+            .filter { NameSearch.matches($0.name, query: query) }
             .sorted(by: app.sortOrder)
     }
 
@@ -192,9 +191,16 @@ struct LibraryView: View {
                                      by: \.folderKey)
             .map { key, items in VideoFolder(id: key, name: items[0].folderName, itemIDs: items.map(\.id)) }
             .sorted { NaturalOrder.less($0.name, $1.name) }
-        let all = fileFolders + library.albums
+        let all = (fileFolders + library.albums).filter { NameSearch.matches($0.name, query: query) }
         if all.isEmpty {
-            Text("Папок пока нет. Добавьте папку кнопкой «+».").foregroundColor(.secondary)
+            if query.isEmpty {
+                Text("Папок пока нет. Добавьте папку кнопкой «+».").foregroundColor(.secondary)
+            } else {
+                Text("Ничего не нашлось")
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 40)
+            }
         }
         ForEach(all) { folder in
             NavigationLink {
@@ -210,14 +216,19 @@ struct LibraryView: View {
                 .frame(minHeight: 48)
             }
         }
-        if !library.roots.isEmpty {
+        if query.isEmpty && !library.roots.isEmpty {
             Text("Добавлено из «Файлов»").font(.headline).padding(.top)
             ForEach(library.roots) { root in
                 HStack {
                     Text(root.name).lineLimit(1)
                     Spacer()
-                    Button("Убрать") { library.removeRoot(root.id) }
-                        .frame(minHeight: 48)
+                    Button {
+                        library.removeRoot(root.id)
+                    } label: {
+                        Text("Убрать")
+                            .frame(minWidth: 48, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
                 }
             }
             Text("«Убрать» только убирает из списка, файлы остаются на месте.")

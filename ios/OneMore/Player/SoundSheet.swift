@@ -47,12 +47,12 @@ struct SoundSheet: View {
                 if let timeline = model.timeline, model.externalSubtitlesOn {
                     Section("Сдвиг субтитров из файла") {
                         HStack {
-                            Text(String(format: "%+.1f с", timeline.offset)).monospacedDigit()
+                            Text(String(format: "%+.1f с", locale: Locale(identifier: "ru_RU"), timeline.offset)).monospacedDigit()
                             Spacer()
                             Button("−0,1") { model.shiftSubtitles(by: -0.1) }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(CompactButtonStyle())
                             Button("+0,1") { model.shiftSubtitles(by: 0.1) }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(CompactButtonStyle())
                         }
                     }
                 }
