@@ -1,0 +1,61 @@
+name: OneMore-Mac
+options:
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  PlayerCore:
+    path: ../ios/PlayerCore
+  MPVKit:
+    url: https://github.com/mpvkit/MPVKit
+    exactVersion: 1.1.1
+targets:
+  OneMore-Mac:
+    type: application
+    platform: macOS
+    sources: [OneMore]
+    dependencies:
+      - package: PlayerCore
+      # Только LGPL-вариант: GPL-продукт (MPVKit-GPL) подключать нельзя.
+      - package: MPVKit
+        product: MPVKit
+    settings:
+      base:
+        PRODUCT_NAME: "One More"
+        PRODUCT_MODULE_NAME: OneMoreMac
+        PRODUCT_BUNDLE_IDENTIFIER: app.onemore.player.mac
+        ARCHS: arm64
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: OneMore/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: 1
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+  OneMore-MacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests]
+    dependencies:
+      - target: OneMore-Mac
+      - package: PlayerCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        ARCHS: arm64
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/One More.app/Contents/MacOS/One More"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  OneMore Mac:
+    build:
+      targets:
+        OneMore-Mac: all
+    run:
+      config: Debug
+    test:
+      targets: [OneMore-MacTests]

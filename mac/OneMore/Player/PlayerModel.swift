@@ -1,0 +1,486 @@
+import AppKit
+import PlayerCore
+
+struct NextCard: Equatable {
+    var url: URL
+    var secondsLeft: Int?
+}
+
+/// Всё поведение плеера: очередь, память места, панель, клавиши. Вид только показывает.
+@MainActor
+final class PlayerModel: ObservableObject {
+    let engine: MPVEngine
+    let store: WatchStore
+
+    @Published private(set) var url: URL?
+    @Published private(set) var position = 0.0
+    @Published private(set) var duration = 0.0
+    @Published private(set) var isPlaying = false
+    @Published private(set) var panel = PanelVisibility()
+    @Published private(set) var seekBadge: Double?
+    @Published private(set) var flashText: String?
+    @Published private(set) var errorText: String?
+    @Published private(set) var volume = 1.0
+    @Published private(set) var muted = false
+    @Published private(set) var tracks = TrackList()
+    @Published private(set) var queue: [URL] = []
+    @Published var nextCard: NextCard?
+    @Published var helpShown = false
+
+    private(set) var videoSize = CGSize.zero
+    var onVideoSize: ((CGSize) -> Void)?
+    var onPanel: ((Bool) -> Void)?
+    var onToggleFullScreen: (() -> Void)?
+    var onExitFullScreen: (() -> Bool)?
+    var onToggleOnTop: (() -> Void)?
+    var onOpen: (() -> Void)?
+    var onChange: (() -> Void)?
+
+    private var series = SeekAccumulator()
+    private var autoAdvance = AutoAdvance()
+    private var resumeGate = ResumeGate()
+    private var replay: ReplayPlan?
+    private var replayEnabledSubtitle = false
+    private var timeline: SubtitleTimeline?
+    private var queueInfo = PlayQueue.around("", in: [])
+    private var baseSpeed = 1.0
+    private var badgeEnd = 0.0, flashEnd = 0.0, countdownEnd = 0.0, lastSave = 0.0
+    private var zoom = 1.0
+    private var generation = 0
+    private var ready = false
+    private var ticker: Timer?
+    private var activity: NSObjectProtocol?
+
+    var now: Double { ProcessInfo.processInfo.systemUptime }
+    var title: String { url?.lastPathComponent ?? "" }
+    var hasPrevious: Bool { queueInfo.previous != nil }
+    var hasNext: Bool { queueInfo.next != nil }
+
+    init(engine: MPVEngine, store: WatchStore) {
+        self.engine = engine
+        self.store = store
+        let saved = UserDefaults.standard.object(forKey: "volume") as? Double
+        volume = saved ?? 1
+        engine.volume = volume
+        engine.onEvent = { [weak self] event in self?.handle(event) }
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        ticker = timer
+        showPanel()
+    }
+
+    // MARK: открытие
+
+    func open(_ file: URL) {
+        let file = file.standardizedFileURL
+        // Система может прислать тот же файл второй раз (аргумент запуска и «Открыть»).
+        if file == url, errorText == nil { return }
+        save()
+        generation += 1
+        url = file
+        queue = VideoFiles.siblings(of: file)
+        queueInfo = PlayQueue.around(file.path, in: queue.map { QueueItem(id: $0.path, name: $0.lastPathComponent) })
+        ready = false
+        errorText = nil
+        nextCard = nil
+        seekBadge = nil
+        replay = nil
+        replayEnabledSubtitle = false
+        timeline = nil
+        tracks = TrackList()
+        series.reset()
+        position = 0
+        duration = 0
+        zoom = 1
+        resumeGate = ResumeGate()
+        // Прежнее видео не должно звучать, пока грузится новое.
+        engine.pause()
+        NSDocumentController.shared.noteNewRecentDocumentURL(file)
+        let current = generation
+        Task {
+            let content = await Task.detached { ContentKey.read(file) }.value
+            guard current == generation else { return }
+            // До загрузки: место берётся из записи этого содержимого.
+            if store.identify(file.path, content: content) { store.save() }
+            engine.load(file)
+        }
+    }
+
+    func playPrevious() { if let id = queueInfo.previous { open(URL(fileURLWithPath: id)) } }
+    func playNext(automatic: Bool = false) {
+        guard let id = queueInfo.next else { return }
+        if automatic { autoAdvance.advancedAutomatically() } else { autoAdvance.userTouched() }
+        open(URL(fileURLWithPath: id))
+    }
+
+    // MARK: события движка
+
+    private func handle(_ event: EngineEvent) {
+        switch event {
+        case .ready(let d, let size): loaded(duration: d, size: size)
+        case .sizeChanged(let size):
+            if size != videoSize, size.width > 0, size.height > 0 { videoSize = size; onVideoSize?(size) }
+        case .time: timeChanged()
+        case .playingChanged: playingChanged()
+        case .ended: ended()
+        case .warning(let text): flash(text, seconds: 4)
+        case .failed(let text):
+            errorText = url.map { "\($0.lastPathComponent)\n" } ?? ""
+            errorText! += L("error.open")
+            NSLog("mpv: %@", text)
+            ready = false
+            showPanel()
+            onChange?()
+        }
+    }
+
+    private var memoryKey: String? { url?.deletingLastPathComponent().path }
+
+    private func loaded(duration d: Double, size: CGSize) {
+        guard let url else { return }
+        ready = true
+        duration = d
+        if size.width > 0, size.height > 0 { videoSize = size; onVideoSize?(size) }
+        let memory = memoryKey.map { store.folderMemory($0) } ?? FolderMemory()
+        baseSpeed = memory.speed.map(SpeedRules.snap) ?? 1
+        engine.speed = baseSpeed
+        engine.volume = volume
+        let saved = store.state(url.path).position
+        if let resume = ResumeRules.resumePosition(saved: saved, duration: d) {
+            resumeGate = ResumeGate(target: resume)
+            engine.seek(to: resume, exact: true)
+            position = resume
+            flash(L("flash.resumed", TimeFormat.clock(resume)), seconds: 3)
+        }
+        store.update(url.path) { $0.lastOpened = Date(); $0.duration = d }
+        store.save()
+        engine.play()
+        showPanel()
+        loadTracks(memory)
+        onChange?()
+    }
+
+    private func loadTracks(_ memory: FolderMemory) {
+        guard let url else { return }
+        let current = generation
+        Task {
+            var list = await engine.tracks()
+            guard current == generation else { return }
+            // Файл субтитров рядом (в том числе в папке Subs): для показа и для «Что он сказал?».
+            let found = await Task.detached { () -> (URL, [SubtitleCue])? in
+                guard let file = SubtitleMatch.find(for: url), let data = try? Data(contentsOf: file) else { return nil }
+                return (file, SubtitleParser.parse(data))
+            }.value
+            guard current == generation else { return }
+            if let (file, cues) = found {
+                timeline = SubtitleTimeline(cues: cues)
+                if list.subtitles.isEmpty { engine.addSubtitle(file); list = await engine.tracks() }
+            }
+            guard current == generation else { return }
+            if memory.audioLanguage != nil || memory.audioName != nil,
+               let id = TrackMatch.best(list.audio.map(Self.candidate), language: memory.audioLanguage, name: memory.audioName) {
+                engine.selectAudio(id); list.selectedAudio = id
+            }
+            if memory.subtitlesOn == false { engine.selectSubtitle(nil); list.selectedSubtitle = nil }
+            if memory.wantsEmbeddedSubtitles,
+               let id = TrackMatch.best(list.subtitles.map(Self.candidate), language: memory.subtitleLanguage, name: memory.subtitleName) {
+                engine.selectSubtitle(id); list.selectedSubtitle = id
+            }
+            tracks = list
+            onChange?()
+        }
+    }
+
+    private static func candidate(_ t: TrackOption) -> TrackMatch.Candidate {
+        TrackMatch.Candidate(id: t.id, language: t.language, name: t.name)
+    }
+
+    private func playingChanged() {
+        let playing = engine.isPlaying
+        guard playing != isPlaying else { return }
+        isPlaying = playing
+        if !playing { save() }
+        mutatePanel { $0.setPlaying(playing, now: now) }
+        // Экран не гаснет, пока идёт видео.
+        if playing {
+            activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "playback")
+        } else if let a = activity {
+            ProcessInfo.processInfo.endActivity(a); activity = nil
+        }
+        onChange?()
+    }
+
+    private func timeChanged() {
+        guard ready, duration > 0 else { return }
+        let time = engine.currentTime
+        if time != position { position = time }
+        resumeGate.observe(time)
+        if let plan = replay, Replay.isFinished(plan, position: time) || Replay.wasLeft(plan, position: time) { endReplay() }
+        if isPlaying && now - lastSave >= ResumeRules.saveEvery { save() }
+    }
+
+    private func ended() {
+        guard ready else { return }
+        resumeGate.userMoved()
+        endReplay()
+        position = duration
+        save()
+        showPanel()
+        guard let id = queueInfo.next else { return }
+        let countdown = queueInfo.isSeries && autoAdvance.allowsCountdown
+        nextCard = NextCard(url: URL(fileURLWithPath: id), secondsLeft: countdown ? AutoAdvance.countdownSeconds : nil)
+        countdownEnd = now + Double(AutoAdvance.countdownSeconds)
+    }
+
+    private func tick() {
+        let time = now
+        mutatePanel { _ = $0.tick(now: time) }
+        if seekBadge != nil && time >= badgeEnd { seekBadge = nil }
+        if flashText != nil && time >= flashEnd { flashText = nil }
+        if var card = nextCard, let shown = card.secondsLeft {
+            let left = Int((countdownEnd - time).rounded(.up))
+            if left <= 0 { playNext(automatic: true) }
+            else if left != shown { card.secondsLeft = left; nextCard = card }
+        }
+    }
+
+    func save() {
+        guard ready, let url, duration > 0, resumeGate.isOpen else { return }
+        lastSave = now
+        let time = position
+        store.update(url.path) {
+            $0.position = ResumeRules.isWatched(position: time, duration: duration) ? 0 : time
+            if ResumeRules.isWatched(position: time, duration: duration) { $0.watched = true }
+        }
+        store.save()
+    }
+
+    // MARK: панель
+
+    private func mutatePanel(_ change: (inout PanelVisibility) -> Void) {
+        var copy = panel
+        change(&copy)
+        // Ошибка и карточка без панели не читаются.
+        if errorText != nil && !copy.isVisible { return }
+        guard copy != panel else { return }
+        let flipped = copy.isVisible != panel.isVisible
+        panel = copy
+        if flipped { onPanel?(copy.isVisible) }
+    }
+
+    func showPanel() { mutatePanel { $0.show(now: now) } }
+    func togglePanel() { mutatePanel { $0.toggle(now: now) } }
+    func holdPanel() { mutatePanel { $0.hold() } }
+    func releasePanel() { mutatePanel { $0.release(now: now) } }
+
+    func flash(_ text: String, seconds: Double = 1.5) {
+        flashText = text
+        flashEnd = now + seconds
+    }
+
+    /// Человек что-то сделал сам: серии не переключаются без спроса.
+    private func userTouched() {
+        autoAdvance.userTouched()
+        mutatePanel { $0.interaction(now: now) }
+    }
+
+    // MARK: перемотка
+
+    func seek(to time: Double, exact: Bool) {
+        guard ready, duration > 0 else { return }
+        userTouched()
+        nextCard = nil
+        resumeGate.userMoved()
+        let target = releaseTarget(clampTime(time, duration: duration), duration: duration, playing: isPlaying)
+        engine.seek(to: target, exact: exact)
+        position = target
+        onChange?()
+    }
+
+    /// Клавиши и двойные щелчки: серия складывается, mpv получает только последнюю цель.
+    func seek(by delta: Double) {
+        guard ready, duration > 0 else { return }
+        let target = series.add(delta, position: engine.currentTime, duration: duration, now: now)
+        seekBadge = series.total
+        badgeEnd = now + SeekAccumulator.window
+        seek(to: target, exact: true)
+    }
+
+    /// Ведение по полосе: пока ведут, кадры приблизительные, на отпускании точный.
+    func scrub(to fraction: Double, finished: Bool) {
+        series.reset()
+        seek(to: min(max(fraction, 0), 1) * duration, exact: finished)
+    }
+
+    func togglePlay() {
+        guard ready else { return }
+        userTouched()
+        if nextCard != nil { playNext(); return }
+        if isPlaying { engine.pause(); showPanel() }
+        else {
+            if duration > 0 && position >= duration - 0.3 { seek(to: 0, exact: true) }
+            engine.play()
+        }
+    }
+
+    func pause() { engine.pause() }
+    func play() { if ready { engine.play() } }
+
+    // MARK: звук, скорость, дорожки
+
+    func setVolume(_ value: Double) {
+        userTouched()
+        volume = (min(max(value, 0), 2) * 100).rounded() / 100
+        engine.volume = volume
+        UserDefaults.standard.set(volume, forKey: "volume")
+        if muted { toggleMute() }
+        flash(L("flash.volume", Int((volume * 100).rounded())))
+    }
+
+    func toggleMute() {
+        userTouched()
+        muted.toggle()
+        engine.core?.set("mute", muted ? "yes" : "no")
+        if muted { flash(L("flash.muted")) }
+    }
+
+    private func changeSpeed(_ value: Double) {
+        userTouched()
+        endReplay()
+        baseSpeed = SpeedRules.snap(value)
+        engine.speed = baseSpeed
+        remember { $0.speed = baseSpeed }
+        flash(L("flash.speed", TimeFormat.speed(baseSpeed)))
+        onChange?()
+    }
+
+    private static let speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
+
+    private func remember(_ change: (inout FolderMemory) -> Void) {
+        guard let key = memoryKey else { return }
+        var memory = store.folderMemory(key)
+        change(&memory)
+        store.setFolderMemory(memory, folder: key)
+        store.save()
+    }
+
+    func selectAudio(_ id: Int) {
+        guard let track = tracks.audio.first(where: { $0.id == id }) else { return }
+        userTouched()
+        engine.selectAudio(id)
+        tracks.selectedAudio = id
+        remember { $0.audioLanguage = track.language; $0.audioName = track.name }
+        flash(L("flash.audio", track.name))
+    }
+
+    func selectSubtitle(_ id: Int?) {
+        userTouched()
+        replayEnabledSubtitle = false
+        engine.selectSubtitle(id)
+        tracks.selectedSubtitle = id
+        let track = tracks.subtitles.first { $0.id == id }
+        remember {
+            $0.subtitlesOn = id != nil
+            if let track { $0.subtitleLanguage = track.language; $0.subtitleName = track.name }
+        }
+        if let track { flash(L("flash.subtitles", track.name)) } else { flash(L("flash.subtitlesOff")) }
+    }
+
+    private func toggleSubtitles() {
+        if tracks.selectedSubtitle != nil { selectSubtitle(nil); return }
+        let memory = memoryKey.map { store.folderMemory($0) } ?? FolderMemory()
+        let best = TrackMatch.best(tracks.subtitles.map(Self.candidate), language: memory.subtitleLanguage, name: memory.subtitleName)
+        if let id = best ?? tracks.subtitles.first?.id { selectSubtitle(id) } else { flash(L("flash.noSubtitles")) }
+    }
+
+    private func nextAudio() {
+        guard !tracks.audio.isEmpty else { return }
+        let at = tracks.audio.firstIndex { $0.id == tracks.selectedAudio } ?? -1
+        selectAudio(tracks.audio[(at + 1) % tracks.audio.count].id)
+    }
+
+    // MARK: «Что он сказал?»
+
+    func sayAgain() {
+        guard ready, duration > 0 else { return }
+        userTouched()
+        nextCard = nil
+        let plan = Replay.plan(position: engine.currentTime, timeline: timeline, previous: replay)
+        // Встроенные субтитры на время повтора включаются сами.
+        if replay == nil, tracks.selectedSubtitle == nil, let id = tracks.subtitles.first?.id {
+            engine.selectSubtitle(id)
+            replayEnabledSubtitle = true
+        }
+        replay = plan
+        series.reset()
+        resumeGate.userMoved()
+        engine.speed = Replay.speed
+        engine.seek(to: plan.start, exact: true)
+        position = plan.start
+        engine.play()
+        flash(L("flash.replay"))
+    }
+
+    private func endReplay() {
+        guard replay != nil else { return }
+        replay = nil
+        engine.speed = baseSpeed
+        if replayEnabledSubtitle { engine.selectSubtitle(nil); replayEnabledSubtitle = false }
+    }
+
+    // MARK: щипок
+
+    func magnify(by delta: Double) {
+        zoom = min(max(zoom * (1 + delta), 1), 4)
+        engine.setZoom(zoom)
+    }
+
+    // MARK: действия из KeyMap
+
+    func perform(_ action: PlayerAction) {
+        switch action {
+        case .playPause, .playPauseK: togglePlay()
+        case .back: seek(by: -5)
+        case .forward: seek(by: 5)
+        case .backSmall: seek(by: -1)
+        case .forwardSmall: seek(by: 1)
+        case .backBig: seek(by: -30)
+        case .forwardBig: seek(by: 30)
+        case .previousVideo: autoAdvance.userTouched(); playPrevious()
+        case .nextVideo: playNext()
+        case .volumeUp: setVolume(volume + 0.05)
+        case .volumeDown: setVolume(volume - 0.05)
+        case .mute: toggleMute()
+        case .fullScreen: onToggleFullScreen?()
+        case .exitFullScreen:
+            if nextCard != nil { nextCard = nil } else { _ = onExitFullScreen?() }
+        case .onTop: onToggleOnTop?()
+        case .slower: changeSpeed(Self.speeds.last { $0 < baseSpeed - 0.001 } ?? 0.25)
+        case .faster: changeSpeed(Self.speeds.first { $0 > baseSpeed + 0.001 } ?? 4)
+        case .normalSpeed: changeSpeed(1)
+        case .frameBack, .frameForward:
+            // Только на паузе: на ходу кадр не разглядеть.
+            guard ready, !isPlaying else { return }
+            userTouched(); series.reset(); resumeGate.userMoved()
+            engine.step(frames: action == .frameBack ? -1 : 1)
+        case .jump0, .jump1, .jump2, .jump3, .jump4, .jump5, .jump6, .jump7, .jump8, .jump9:
+            series.reset()
+            seek(to: duration * Double(KeyMap.binding(action).digit!) / 10, exact: true)
+            showPanel()
+        case .subtitles: toggleSubtitles()
+        case .audioTrack: nextAudio()
+        case .replay: sayAgain()
+        case .help: helpShown.toggle()
+        case .open: onOpen?()
+        case .map, .night, .silence, .markA, .markB, .cut, .bookmark, .search, .screenshot, .pip, .lock: break
+        }
+    }
+
+    func shutdown(completion: @escaping () -> Void) {
+        save()
+        ticker?.invalidate()
+        engine.shutdown(completion: completion)
+    }
+}
