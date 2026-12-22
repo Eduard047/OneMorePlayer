@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="about_motto">Ще одну серію — і спати</string>
+    <string name="about_version">Версія %s</string>
+
+    <string name="video_fallback_name">Відео</string>
+    <string name="channel_playback">Відтворення</string>
+    <string name="back">Назад</string>
+    <string name="close">Закрити</string>
+    <string name="cancel">Скасувати</string>
+    <string name="retry">Спробувати ще</string>
+    <string name="share">Поділитися</string>
+    <string name="settings">Налаштування</string>
+    <string name="play">Пуск</string>
+    <string name="pause">Пауза</string>
+    <string name="previous_video">Попереднє відео</string>
+    <string name="next_video">Наступне відео</string>
+    <string name="back_step">Крок назад</string>
+    <string name="forward_step">Крок уперед</string>
+    <string name="audio_and_subtitles">Звук і субтитри</string>
+    <string name="film_map_short">Карта</string>
+    <string name="lock_short">Замок</string>
+    <string name="marks">Позначки</string>
+    <string name="more_extra">Додатково</string>
+    <string name="at_end">Наприкінці</string>
+    <string name="end_next">Далі</string>
+    <string name="end_repeat">Повтор</string>
+    <string name="end_stop">Стоп</string>
+    <string name="section_audio">Звук</string>
+    <string name="back_10">Назад на 10 секунд</string>
+    <string name="forward_10">Уперед на 10 секунд</string>
+
+    <!-- Library -->
+    <string name="tab_videos">Відео</string>
+    <string name="tab_folders">Папки</string>
+    <string name="continue_watching">Дивитися далі</string>
+    <string name="search">Пошук</string>
+    <string name="search_hint">Назва відео</string>
+    <string name="sort">Сортування</string>
+    <string name="sort_date">Спочатку нові</string>
+    <string name="sort_name">За назвою</string>
+    <string name="sort_size">Спочатку великі</string>
+    <string name="sort_duration">Спочатку довгі</string>
+    <string name="badge_new">Нове</string>
+    <string name="no_access_title">Немає доступу до відео</string>
+    <string name="no_access_text">Дозвольте доступ, щоб бачити тут свої відео. Файли нікуди не надсилаються.</string>
+    <string name="grant">Дозволити</string>
+    <string name="open_settings">Відкрити налаштування</string>
+    <string name="partial_text">Видно лише вибрані відео</string>
+    <string name="select_more">Вибрати ще</string>
+    <string name="partial_empty_title">Відео не вибрано</string>
+    <string name="partial_empty_text">Виберіть, які відео показувати.</string>
+    <string name="empty_title">Немає відео</string>
+    <string name="empty_text">Зніміть або завантажте відео — воно з’явиться тут.</string>
+    <string name="nothing_found">Нічого не знайдено</string>
+    <string name="folder_root">Пам’ять телефону</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d відео</item>
+        <item quantity="few">%d відео</item>
+        <item quantity="many">%d відео</item>
+        <item quantity="other">%d відео</item>
+    </plurals>
+    <string name="mark_watched">Позначити переглянутим</string>
+    <string name="reset_progress">Забути, де зупинилися</string>
+    <string name="details">Відомості</string>
+    <string name="detail_name">Назва: %s</string>
+    <string name="detail_folder">Папка: %s</string>
+    <string name="detail_size">Розмір: %s</string>
+    <string name="detail_duration">Тривалість: %s</string>
+    <string name="detail_resolution">Роздільність: %1$d×%2$d</string>
+    <string name="detail_added">Додано: %s</string>
+    <string name="detail_position">Зупинено на: %s</string>
+    <string name="share_failed">Не вдалося поділитися</string>
+
+    <!-- Player -->
+    <string name="subtitles">Субтитри</string>
+    <string name="more">Ще</string>
+    <string name="unlock">Розблокувати</string>
+    <string name="unlock_hold">Утримуйте, щоб розблокувати</string>
+    <string name="rotate">Поворот екрана</string>
+    <string name="speed">Швидкість</string>
+    <string name="pip">Картинка в картинці</string>
+    <string name="pip_refused">Телефон не відкрив маленьке вікно. Дозвольте картинку в картинці для %s у налаштуваннях телефону</string>
+    <string name="seek_bar">Позиція відтворення</string>
+    <string name="time_toggle">Загальний час або залишок</string>
+    <string name="video_surface">Відео. Торкніться, щоб показати керування</string>
+    <string name="seek_label">%1$s%2$d с</string>
+    <string name="seek_release_cancel">Відпустіть — скасувати</string>
+    <string name="seek_start">Початок</string>
+    <string name="seek_end">Кінець</string>
+    <plurals name="seek_forward_said">
+        <item quantity="one">Уперед на %d секунду</item>
+        <item quantity="few">Уперед на %d секунди</item>
+        <item quantity="many">Уперед на %d секунд</item>
+        <item quantity="other">Уперед на %d секунди</item>
+    </plurals>
+    <plurals name="seek_back_said">
+        <item quantity="one">Назад на %d секунду</item>
+        <item quantity="few">Назад на %d секунди</item>
+        <item quantity="many">Назад на %d секунд</item>
+        <item quantity="other">Назад на %d секунди</item>
+    </plurals>
+    <string name="resumed">Продовжено з %s</string>
+    <string name="from_start">Спочатку</string>
+    <string name="return_to">Повернутися на %s</string>
+    <string name="orientation_auto">Поворот за відео</string>
+    <string name="orientation_locked">Орієнтацію закріплено</string>
+    <string name="orientation_landscape">Горизонтальний екран</string>
+    <string name="orientation_portrait">Вертикальний екран</string>
+    <string name="zoom_fit">Вписати</string>
+    <string name="zoom_fill">Заповнити</string>
+    <string name="percent">%d%%</string>
+    <string name="next_title">Ще одну?</string>
+    <string name="next_in">через %d с</string>
+    <string name="watch_now">Дивитися</string>
+
+    <string name="error_title">Не вдається відтворити</string>
+    <string name="error_not_found">Файл не знайдено. Можливо, його перемістили або видалили.</string>
+    <string name="error_permission">Немає доступу до файлу. Відкрийте його ще раз із того самого застосунку або дозвольте доступ.</string>
+    <string name="error_io">Не вдалося прочитати файл.</string>
+    <string name="error_container">Цей формат файлу не підтримується.</string>
+    <string name="error_damaged">Файл пошкоджено або записано не до кінця.</string>
+    <string name="error_video_decoder">Телефон не може показати відео %s.</string>
+    <string name="error_audio_decoder">Телефон не може відтворити звук %s.</string>
+    <string name="error_decoder">Телефон не впорався з цим файлом.</string>
+    <string name="error_audio_output">Не вдалося вивести звук.</string>
+    <string name="error_unknown">Під час відтворення щось пішло не так.</string>
+    <string name="unsupported_audio">Телефон не відтворює звук %s. Відео піде без звуку</string>
+    <string name="audio_switched">Телефон не відтворює звук %s. Увімкнено іншу доріжку</string>
+    <string name="cannot_keep_up">Телефон не встигає показувати це відео й пропускає кадри</string>
+    <string name="subtitles_offer">Підключати субтитри з цієї папки?</string>
+    <string name="subtitles_offer_grant">Дати доступ</string>
+    <string name="subtitles_offer_refused">Субтитри можна вибрати файлом</string>
+    <string name="subtitles_offer_pick">Вибрати файл</string>
+    <string name="subtitles_none_found">У цій папці немає субтитрів із такою самою назвою</string>
+    <string name="find_subtitles">Знаходити субтитри поруч із відео</string>
+    <string name="time_of">%1$s / %2$s</string>
+    <string name="unsupported_video">Телефон не може показати відео %s</string>
+
+    <string name="subtitles_off">Вимкнено</string>
+    <string name="subtitles_open">Відкрити файл…</string>
+    <string name="subtitle_size">Розмір тексту</string>
+    <string name="subtitle_background">Фон під текстом</string>
+    <string name="subtitle_shift">Зсув</string>
+    <string name="subtitle_shift_value">%s с</string>
+    <string name="shift_earlier">Раніше на 0,1 с</string>
+    <string name="shift_later">Пізніше на 0,1 с</string>
+    <string name="subtitle_delay">Затримка</string>
+    <string name="delay_less">Зменшити затримку на 0,1 с</string>
+    <string name="delay_only">Вбудовані субтитри можна зсунути лише пізніше</string>
+    <string name="smaller">Менше</string>
+    <string name="bigger">Більше</string>
+    <string name="no_file_picker">На телефоні немає застосунку для вибору файлів</string>
+    <string name="subtitle_failed">Не вдалося прочитати субтитри з цього файлу</string>
+    <string name="subtitle_lost">Файл субтитрів більше недоступний</string>
+    <string name="subtitle_other_video">Відео вже інше — субтитри не підключено</string>
+    <string name="track_n">Доріжка %d</string>
+    <string name="track_unsupported">не підтримується</string>
+    <string name="channels_mono">моно</string>
+    <string name="channels_stereo">стерео</string>
+    <plurals name="channels">
+        <item quantity="one">%d канал</item>
+        <item quantity="few">%d канали</item>
+        <item quantity="many">%d каналів</item>
+        <item quantity="other">%d каналу</item>
+    </plurals>
+    <string name="no_audio_tracks">У цьому відео немає звуку</string>
+
+    <!-- "More" menu -->
+    <string name="sleep_timer">Таймер сну</string>
+    <string name="off">Вимкнено</string>
+    <plurals name="minutes">
+        <item quantity="one">%d хвилина</item>
+        <item quantity="few">%d хвилини</item>
+        <item quantity="many">%d хвилин</item>
+        <item quantity="other">%d хвилини</item>
+    </plurals>
+    <string name="sleep_end">До кінця відео</string>
+    <string name="sleep_left">Залишилося %s</string>
+    <string name="ab_repeat">Повтор A–B</string>
+    <string name="ab_set_a">Початок (A) тут</string>
+    <string name="ab_set_b">Кінець (B) тут</string>
+    <string name="ab_clear">Прибрати повтор</string>
+    <string name="ab_bad_end">Точка B має бути пізніше за точку A</string>
+    <string name="autoplay_next">Вмикати наступне відео</string>
+    <string name="bookmarks">Закладки</string>
+    <string name="bookmark_add">Додати закладку тут</string>
+    <string name="bookmark_added">Закладку додано: %s</string>
+    <string name="bookmark_delete">Видалити закладку %s</string>
+    <string name="snapshot">Знімок кадру</string>
+    <string name="snapshot_saved">Кадр збережено в Pictures/%s</string>
+    <string name="storage_denied">Без дозволу на пам’ять зберегти не вийде</string>
+    <string name="snapshot_failed">Не вдалося зберегти кадр</string>
+    <string name="frame_step">Покадрово</string>
+    <string name="frame_back">Кадр назад</string>
+    <string name="frame_forward">Кадр уперед</string>
+    <string name="background_play">Грати у фоні</string>
+
+    <!-- Sleep guard -->
+    <string name="sleep_prompt_title">Засинаєте?</string>
+    <string name="sleep_prompt_text">Торкніться екрана або струсніть телефон — додам 15 хвилин</string>
+    <string name="sleep_extended">Таймер подовжено на 15 хвилин</string>
+    <string name="sleep_offer">Схоже, ви заснули після %s</string>
+    <string name="sleep_offer_other">Схоже, ви заснули після %1$s у «%2$s»</string>
+    <string name="return_there">Повернутися туди</string>
+
+    <!-- Recap -->
+    <string name="recap_title">Нагадати, що було</string>
+    <string name="recap_frame">Почати з %s</string>
+    <string name="recap_dismiss">Не треба</string>
+
+    <!-- Series intro -->
+    <string name="intro_menu">Заставка серіалу</string>
+    <string name="intro_mark_start">Початок заставки тут</string>
+    <string name="intro_mark_end">Кінець заставки тут</string>
+    <string name="intro_delete">Прибрати заставку</string>
+    <string name="range">%1$s – %2$s</string>
+    <string name="intro_start_marked">Початок позначено: %s. Тепер позначте кінець</string>
+    <string name="intro_saved">Готово. В інших відео цієї папки заставку можна буде пропустити</string>
+    <string name="intro_bad">Заставка має тривати від 3 секунд до 10 хвилин</string>
+    <string name="intro_need_folder">Заставку можна позначити лише у відео з галереї</string>
+    <string name="skip_intro">Пропустити заставку</string>
+    <string name="intro_skipped">Заставку пропущено</string>
+    <string name="intro_return">Повернути</string>
+    <string name="intro_auto">Пропускати заставку автоматично</string>
+
+    <!-- Sound -->
+    <string name="night_sound">Нічний звук</string>
+    <string name="night_unsupported">Цей телефон не підтримує нічний звук</string>
+    <string name="skip_silence">Пропускати тишу</string>
+    <string name="skipped_total">Пропущено тиші: %s</string>
+
+    <!-- Line search -->
+    <string name="line_search">Пошук у репліках</string>
+    <string name="line_search_hint">Слово або фраза</string>
+    <string name="line_search_needs">Спочатку відкрийте файл субтитрів</string>
+
+    <!-- Clip -->
+    <string name="clip_save">Зберегти уривок</string>
+    <string name="clip_too_short">Уривок має тривати щонайменше секунду</string>
+    <string name="clip_saving">Зберігаю уривок…</string>
+    <string name="clip_saved">Збережено в Movies/%s</string>
+    <string name="clip_moved">Уривок починається з %s</string>
+    <string name="clip_video_codec">Уривок із відео %s зберегти не вийде</string>
+    <string name="clip_audio_codec">Уривок зі звуком %s зберегти не вийде</string>
+    <string name="clip_no_video">У цьому файлі немає відео</string>
+    <string name="clip_failed">Не вдалося вирізати уривок</string>
+    <string name="clip_interrupted">Уривок не збережено: застосунок закрився на півдорозі</string>
+    <string name="clip_other_track">Виберіть іншу доріжку в «Звук і субтитри»</string>
+
+    <!-- Film map -->
+    <string name="film_map">Карта фільму</string>
+    <string name="film_map_frame">Перейти до %s</string>
+    <string name="film_map_current">Зараз тут: %s</string>
+    <string name="frames_fewer">Більші кадри</string>
+    <string name="frames_more">Більше кадрів</string>
+
+    <string name="what_said">Що він сказав?</string>
+    <string name="replaying">Повтор на 0,8×</string>
+
+    <!-- One hint per feature, shown once -->
+    <string name="hint_film_map">Карта фільму: торкніться кадру, щоб перейти. Щипок змінює кількість кадрів</string>
+    <string name="hint_replay">Не розчули? Натисніть цю кнопку або торкніться екрана двома пальцями</string>
+    <string name="hint_sleep">Під кінець звук стихне. Дотик або струшування додадуть 15 хвилин</string>
+    <string name="hint_recap">Давно не дивилися? Торкніться кадру, щоб почати з нього</string>
+    <string name="hint_intro">Позначте заставку один раз — пропуск з’явиться в усій папці</string>
+    <string name="hint_night">Тихі голоси гучніші, вибухи тихіші</string>
+    <string name="hint_silence">Паузи пропускаються — зручно для лекцій</string>
+    <string name="hint_lines">Знайдіть репліку за словом і торкніться її, щоб перейти</string>
+    <string name="hint_clip">Уривок зберігається без втрати якості, початок може трохи зсунутися</string>
+
+    <!-- Settings -->
+    <string name="section_playback">Відтворення</string>
+    <string name="section_about">Про застосунок</string>
+    <string name="seek_step">Подвійний дотик перемотує на, секунд</string>
+    <plurals name="seconds">
+        <item quantity="one">%d секунда</item>
+        <item quantity="few">%d секунди</item>
+        <item quantity="many">%d секунд</item>
+        <item quantity="other">%d секунди</item>
+    </plurals>
+    <string name="background_summary">Звук грає далі з вимкненим екраном</string>
+    <string name="feature_sleep">«Заснули?»: стишувати й пам’ятати місце</string>
+    <string name="feature_recap">Нагадувати, що було</string>
+
+    <string name="bars_remove">Прибрати чорні смуги</string>
+    <string name="bars_removed">Чорні смуги прибрано</string>
+
+    <!-- Shown once, over the first video -->
+    <string name="guide_taps">Двічі торкніться ліворуч або праворуч</string>
+    <string name="guide_hold">Утримуйте палець — швидше</string>
+    <string name="guide_slide">Проведіть убік — перемотування</string>
+
+    <!-- Failure report -->
+    <string name="report_problem">Звіт про проблему</string>
+    <string name="report_note">Без назв файлів. Надсилаєте лише ви</string>
+    <string name="crash_notice">Минулого разу застосунок закрився через помилку</string>
+    <string name="report_share">Поділитися звітом</string>
+    <string name="open_app">Відкрити застосунок</string>
+
+    <string name="slower">Повільніше</string>
+    <string name="faster">Швидше</string>
+    <!-- The language of these texts: dates, numbers and plural forms follow it. -->
+    <string name="ui_language">uk</string>
+    <string name="date_pattern">d MMM yyyy</string>
+    <string name="day_pattern">d MMM</string>
+    <string-array name="size_units">
+        <item>Б</item>
+        <item>КБ</item>
+        <item>МБ</item>
+        <item>ГБ</item>
+        <item>ТБ</item>
+    </string-array>
+
+</resources>

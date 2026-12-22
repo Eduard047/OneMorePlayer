@@ -10,11 +10,11 @@ import app.onemore.player.core.Side
 import app.onemore.player.core.ZoomMode
 import app.onemore.player.core.clampPosition
 import app.onemore.player.core.formatDelta
-import app.onemore.player.core.formatSpeed
 import app.onemore.player.core.formatTime
 import app.onemore.player.data.Settings
 import app.onemore.player.playback.PlaybackController
 import app.onemore.player.ui.common.dp
+import app.onemore.player.ui.common.speedText
 import kotlin.math.roundToInt
 
 /** Carries out what the gesture machine decided: seeking, speed, levels, zoom. */
@@ -165,7 +165,7 @@ class PlayerGestures(private val screen: PlayerScreen, private val stage: Stage)
 
     private fun hold(speed: Double) {
         playback.setHoldSpeed(speed.toFloat())
-        screen.badge.show(formatSpeed(speed.toFloat()))
+        screen.badge.show(context.speedText(speed.toFloat()))
     }
 
     // region horizontal swipe

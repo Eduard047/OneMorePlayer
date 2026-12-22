@@ -3,6 +3,7 @@ package app.onemore.player.ui
 import android.app.Activity
 import android.view.View
 import android.widget.TextView
+import app.onemore.player.R
 import app.onemore.player.core.ErrorKind
 import app.onemore.player.core.ProgressKey
 import app.onemore.player.data.ClipCutter
@@ -76,6 +77,9 @@ class FitTest {
         }
     }
 
+    /** A text as the language under test has it. */
+    private fun s(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
+
     private fun Harness.look(activity: Activity, name: String, expect: String? = null) {
         idle(500)
         shot(activity, "fit_${suffix}_$name")
@@ -112,17 +116,17 @@ class FitTest {
             other.uri, ProgressKey.of(other.uri, other.name, other.sizeBytes), "Во все тяжкие S01E02", 2_590_000,
             ProgressKey.of(current.uri, current.name, current.sizeBytes),
         )
-        h.look(h.player(1), "sleep_offer", "Вернуться туда")
+        h.look(h.player(1), "sleep_offer", s(R.string.return_there))
 
         h = harness()
         h.watchedTwoDaysAgo(1, 900_000)
-        h.look(h.player(1), "recap", "Не нужно")
+        h.look(h.player(1), "recap", s(R.string.recap_dismiss))
 
         h = harness()
         var a = h.player(1)
         h.engine.unsupportedAudio = "Dolby Digital"
         h.engine.changed()
-        h.look(a, "warning", "Следующее видео")
+        h.look(a, "warning", s(R.string.next_video))
 
         fun event(name: String, event: PlayerEvent, expect: String) {
             h = harness()
@@ -130,22 +134,22 @@ class FitTest {
             a.onPlayerEvent(event)
             h.look(a, name, expect)
         }
-        event("resume", PlayerEvent.Resumed(3_754_000), "Сначала")
+        event("resume", PlayerEvent.Resumed(3_754_000), s(R.string.from_start))
         event("undo", PlayerEvent.UndoOffer(3_754_000), "1:02:34")
-        event("intro_skipped", PlayerEvent.IntroSkipped(3_000), "Вернуть")
-        event("subtitle_offer", PlayerEvent.SubtitleOffer(refused = false), "убтитр")
-        event("subtitle_offer_refused", PlayerEvent.SubtitleOffer(refused = true), "убтитр")
+        event("intro_skipped", PlayerEvent.IntroSkipped(3_000), s(R.string.intro_return))
+        event("subtitle_offer", PlayerEvent.SubtitleOffer(refused = false), s(R.string.subtitles_offer))
+        event("subtitle_offer_refused", PlayerEvent.SubtitleOffer(refused = true), s(R.string.subtitles_offer_refused))
         event(
             "clip_share",
             PlayerEvent.ClipFinished(ClipResult.Done(android.net.Uri.parse("content://c/1"), "c.mp4", 754_000, true)),
-            "Поделиться",
+            s(R.string.share),
         )
-        event("message", PlayerEvent.Message(app.onemore.player.R.string.cannot_keep_up), "пропускает")
+        event("message", PlayerEvent.Message(R.string.cannot_keep_up), s(R.string.cannot_keep_up))
 
         h = harness()
         h.graph.hintShown = false
         a = h.player(1)
-        h.look(a, "hint", "Карта фильма:")
+        h.look(a, "hint", s(R.string.hint_film_map))
     }
 
     private fun cards() {
@@ -159,19 +163,19 @@ class FitTest {
             }
             val a = h.player(1)
             h.graph.playback().onError(EngineError(kind))
-            h.look(a, "error_$kind", "Повторить")
+            h.look(a, "error_$kind", s(R.string.retry))
         }
 
         var h = harness()
         var a = h.player(1)
         h.engine.end()
-        h.look(a, "next_up", "Смотреть")
+        h.look(a, "next_up", s(R.string.watch_now))
 
         h = harness()
         a = h.player(1)
         h.graph.playback().startSleep(15)
         h.idle(14 * 60_000L + 30_000)
-        h.look(a, "sleep_prompt", "Засыпаете")
+        h.look(a, "sleep_prompt", s(R.string.sleep_prompt_title))
 
         h = harness()
         a = h.player(1)
@@ -209,13 +213,13 @@ class FitTest {
         sheet("extra") {
             a.more()
             h.idle(300)
-            tap("Дополнительно")
+            tap(s(R.string.more_extra))
         }
         sheet("speed") { a.speed() }
         sheet("sleep") {
             a.more()
             h.idle(300)
-            tap("Таймер сна")
+            tap(s(R.string.sleep_timer))
         }
         sheet("tracks") { a.tracks() }
         sheet("tracks_shift") {
@@ -231,33 +235,33 @@ class FitTest {
         sheet("marks_bad_sound") {
             a.more()
             h.idle(300)
-            tap("Отметки")
+            tap(s(R.string.marks))
         }
         h.engine.trackList = h.engine.trackList.map { if (it.id == "a1") it.copy(mime = "audio/mp4a-latm") else it }
         playback.saveClip()
         sheet("marks_saved") {
             a.more()
             h.idle(300)
-            tap("Отметки")
+            tap(s(R.string.marks))
         }
         sheet("intro") {
             a.more()
             h.idle(300)
-            tap("Отметки")
-            tap("Заставка сериала")
+            tap(s(R.string.marks))
+            tap(s(R.string.intro_menu))
         }
         sheet("lines") {
             a.more()
             h.idle(300)
-            tap("Дополнительно")
-            tap("Поиск по репликам")
+            tap(s(R.string.more_extra))
+            tap(s(R.string.line_search))
         }
         sheet("film_map") {
             a.toggleControls()
             h.idle(300)
-            if (a.visibleTexts().none { it == "Карта" }) a.toggleControls()
+            if (a.visibleTexts().none { it == s(R.string.film_map_short) }) a.toggleControls()
             h.idle(300)
-            tap("Карта")
+            tap(s(R.string.film_map_short))
         }
     }
 
@@ -266,12 +270,24 @@ class FitTest {
         h.watchedTwoDaysAgo(0, 30_000)
         val library = Robolectric.buildActivity(LibraryActivity::class.java).setup().get()
         h.look(library, "library")
-        library.byDescription("Сортировка").performClick()
+        library.byDescription(s(R.string.sort)).performClick()
         h.look(library, "library_sort")
 
         h = harness()
         val settings = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
         h.look(settings, "settings")
+
+        h = harness()
+        h.graph.settings.guideSeen = false
+        h.look(h.player(1), "guide", s(R.string.guide_taps))
+
+        h = harness()
+        shadowOf(h.app).denyPermissions(
+            android.Manifest.permission.READ_MEDIA_VIDEO,
+            android.Manifest.permission.READ_EXTERNAL_STORAGE,
+        )
+        val closed = Robolectric.buildActivity(LibraryActivity::class.java).setup().get()
+        h.look(closed, "no_access", s(R.string.grant))
     }
 
     private fun check(name: String, scale: Float, part: FitTest.() -> Unit) {
@@ -302,4 +318,16 @@ class FitTest {
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi", fontScale = 1.3f) fun sheets411big() = check("411f13", 1.3f) { sheets() }
 
     @Test @Config(qualifiers = "w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun screens320big() = check("320f13", 1.3f) { screens() }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun notices320big_en() = check("320f13_en", 1.3f) { notices() }
+    @Test @Config(qualifiers = "uk-rUA-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun notices320big_uk() = check("320f13_uk", 1.3f) { notices() }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun cards320big_en() = check("320f13_en", 1.3f) { cards() }
+    @Test @Config(qualifiers = "uk-rUA-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun cards320big_uk() = check("320f13_uk", 1.3f) { cards() }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun sheets320big_en() = check("320f13_en", 1.3f) { sheets() }
+    @Test @Config(qualifiers = "uk-rUA-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun sheets320big_uk() = check("320f13_uk", 1.3f) { sheets() }
+
+    @Test @Config(qualifiers = "en-rGB-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun screens320big_en() = check("320f13_en", 1.3f) { screens() }
+    @Test @Config(qualifiers = "uk-rUA-w320dp-h569dp-port-xhdpi", fontScale = 1.3f) fun screens320big_uk() = check("320f13_uk", 1.3f) { screens() }
 }

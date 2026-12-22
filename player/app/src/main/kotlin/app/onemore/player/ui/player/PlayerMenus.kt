@@ -10,18 +10,16 @@ import app.onemore.player.core.EndAction
 import app.onemore.player.core.Feature
 import app.onemore.player.core.Speed
 import app.onemore.player.core.codecName
-import app.onemore.player.core.formatShift
-import app.onemore.player.core.formatSpeed
 import app.onemore.player.core.formatTime
 import app.onemore.player.data.ClipResult
-import app.onemore.player.data.clipMessage
 import app.onemore.player.data.Settings
+import app.onemore.player.data.clipMessage
 import app.onemore.player.engine.EngineTrack
 import app.onemore.player.engine.TrackKind
 import app.onemore.player.playback.PlaybackController
+import app.onemore.player.ui.common.LabelledRow
 import app.onemore.player.ui.common.MATCH
 import app.onemore.player.ui.common.PanelHost
-import app.onemore.player.ui.common.LabelledRow
 import app.onemore.player.ui.common.Sheet
 import app.onemore.player.ui.common.WRAP
 import app.onemore.player.ui.common.accent
@@ -32,6 +30,9 @@ import app.onemore.player.ui.common.label
 import app.onemore.player.ui.common.linear
 import app.onemore.player.ui.common.pillButton
 import app.onemore.player.ui.common.row
+import app.onemore.player.ui.common.shiftText
+import app.onemore.player.ui.common.speedText
+import app.onemore.player.ui.common.textLocale
 import java.util.Locale
 
 /** Every sheet of the player. Rarely used functions live here, not on the panel. */
@@ -75,7 +76,7 @@ class PlayerMenus(private val host: Host) {
     private fun close() = host.panels.close()
 
     fun more() = show(R.string.more) {
-        item(text(R.string.speed), R.drawable.ic_speed, formatSpeed(playback.baseSpeed)) { speed() }
+        item(text(R.string.speed), R.drawable.ic_speed, context.speedText(playback.baseSpeed)) { speed() }
         item(text(R.string.sleep_timer), R.drawable.ic_timer, sleepValue()) { sleep() }
         if (playback.nightSoundAvailable) {
             toggle(text(R.string.night_sound), R.drawable.ic_night, on = playback.nightSound) {
@@ -334,7 +335,7 @@ class PlayerMenus(private val host: Host) {
             custom(
                 stepper(
                     text(R.string.subtitle_shift),
-                    text(R.string.subtitle_shift_value, formatShift(external.shiftMs)),
+                    text(R.string.subtitle_shift_value, context.shiftText(external.shiftMs)),
                     R.string.shift_earlier,
                     R.string.shift_later,
                     minus = { playback.shiftSubtitles(-100); refresh() },
@@ -346,7 +347,7 @@ class PlayerMenus(private val host: Host) {
             custom(
                 stepper(
                     text(R.string.subtitle_delay),
-                    text(R.string.subtitle_shift_value, formatShift(delay)),
+                    text(R.string.subtitle_shift_value, context.shiftText(delay)),
                     R.string.delay_less,
                     R.string.shift_later,
                     minus = { playback.delayEmbedded(-100); refresh() },
@@ -436,16 +437,16 @@ class PlayerMenus(private val host: Host) {
     }
 
     private fun trackName(track: EngineTrack, index: Int): String {
-        val russian = Locale("ru")
+        val locale = context.textLocale
         val language = track.language?.takeIf { it != "und" }?.let { code ->
-            Locale.forLanguageTag(code).getDisplayLanguage(russian).replaceFirstChar { it.titlecase(russian) }
+            Locale.forLanguageTag(code).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
         }
         return listOfNotNull(language, track.label).filter { it.isNotBlank() }.distinct().joinToString(" · ")
             .ifEmpty { text(R.string.track_n, index + 1) }
     }
 
     fun speed() = show(R.string.speed) {
-        val value = context.label(formatSpeed(playback.baseSpeed), 28f, context.accent).bold()
+        val value = context.label(context.speedText(playback.baseSpeed), 28f, context.accent).bold()
         value.gravity = Gravity.CENTER
         custom(value)
         val slider = SeekBar(context)
@@ -454,7 +455,7 @@ class PlayerMenus(private val host: Host) {
         slider.contentDescription = text(R.string.speed)
         val presets = ArrayList<TextView>()
         fun mark(speed: Float) {
-            value.text = formatSpeed(speed)
+            value.text = context.speedText(speed)
             presets.forEach { it.setTextColor(context.getColor(if (it.tag == speed) R.color.accent else R.color.text)) }
         }
         slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -482,7 +483,7 @@ class PlayerMenus(private val host: Host) {
             val buttons = context.row()
             buttons.setPadding(context.dp(12), context.dp(2), context.dp(12), context.dp(2))
             for (preset in chunk) {
-                val button = context.pillButton(formatSpeed(preset), false) { choose(preset) }
+                val button = context.pillButton(context.speedText(preset), false) { choose(preset) }
                 button.tag = preset
                 button.minimumWidth = 0
                 button.setPadding(0, 0, 0, 0)

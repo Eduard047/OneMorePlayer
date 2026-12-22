@@ -19,44 +19,46 @@ fun formatDelta(ms: Long): String = (if (ms < 0) "−" else "+") + formatTime(ab
 fun formatRemaining(positionMs: Long, durationMs: Long): String =
     "−" + formatTime((durationMs - positionMs).coerceAtLeast(0))
 
-/** 1×, 1,25×, 0,5× */
-fun formatSpeed(speed: Float): String {
+/** 1×, 1,25×, 0,5×, with the decimal mark of the screen's language. */
+fun formatSpeed(speed: Float, comma: Char): String {
     val hundredths = Math.round(speed * 100)
     val whole = hundredths / 100
     val frac = hundredths % 100
     return when {
         frac == 0 -> "$whole×"
-        frac % 10 == 0 -> "$whole,${frac / 10}×"
-        else -> "$whole,${frac.toString().padStart(2, '0')}×"
+        frac % 10 == 0 -> "$whole$comma${frac / 10}×"
+        else -> "$whole$comma${frac.toString().padStart(2, '0')}×"
     }
 }
 
 /** Subtitle shift in seconds: +0,3, −1,0, 0,0 */
-fun formatShift(ms: Long): String {
+fun formatShift(ms: Long, comma: Char): String {
     val tenths = ms / 100
     val sign = when {
         tenths > 0 -> "+"
         tenths < 0 -> "−"
         else -> ""
     }
-    return "$sign${abs(tenths) / 10},${abs(tenths) % 10}"
+    return "$sign${abs(tenths) / 10}$comma${abs(tenths) % 10}"
 }
 
-/** "1,2 ГБ", "350 МБ": decimal units, as Android shows file sizes. */
-fun formatSize(bytes: Long): String {
-    if (bytes < 1000) return "$bytes Б"
+/**
+ * "1,2 GB", "350 MB": decimal units, as Android shows file sizes. [units] are the names of bytes,
+ * kilobytes and so on up to terabytes.
+ */
+fun formatSize(bytes: Long, units: Array<String>, comma: Char): String {
+    if (bytes < 1000) return "$bytes ${units[0]}"
     var value = bytes / 1000.0
     var unit = 0
-    val units = arrayOf("КБ", "МБ", "ГБ", "ТБ")
-    while (value >= 999.5 && unit < units.lastIndex) {
+    while (value >= 999.5 && unit < units.lastIndex - 1) {
         value /= 1000
         unit++
     }
     val text = if (value < 9.95 && unit > 0) {
         val tenths = (value * 10).roundToLong()
-        if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10},${tenths % 10}"
+        if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}$comma${tenths % 10}"
     } else {
         "${value.roundToLong()}"
     }
-    return "$text ${units[unit]}"
+    return "$text ${units[unit + 1]}"
 }

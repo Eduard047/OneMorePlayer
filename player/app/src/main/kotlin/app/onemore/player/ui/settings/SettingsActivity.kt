@@ -33,7 +33,7 @@ import app.onemore.player.ui.common.padForSystemBars
 import app.onemore.player.ui.common.pillButton
 import app.onemore.player.ui.common.ripple
 import app.onemore.player.ui.common.row
-import app.onemore.player.ui.common.useRussian
+import app.onemore.player.ui.common.useAppLanguage
 
 class SettingsActivity : Activity() {
     private lateinit var content: LinearLayout
@@ -41,7 +41,7 @@ class SettingsActivity : Activity() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        useRussian()
+        useAppLanguage()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

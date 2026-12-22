@@ -3,8 +3,6 @@ package app.onemore.player.ui.common
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.view.ContextThemeWrapper
-import java.util.Locale
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -12,6 +10,7 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +21,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import app.onemore.player.R
+import app.onemore.player.core.formatShift
+import app.onemore.player.core.formatSize
+import app.onemore.player.core.formatSpeed
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.max
 
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
@@ -124,18 +128,32 @@ fun View.fadeTo(visible: Boolean, durationMs: Long = 150) {
 }
 
 /**
- * The interface is Russian whatever the phone's language is, so plural forms must be chosen by
- * Russian rules too. Call from attachBaseContext.
+ * Keeps texts, plural forms, dates and numbers in one language: a phone set to a language the app
+ * has no texts for gets all of them in English. Call from attachBaseContext.
  */
-fun ContextThemeWrapper.useRussian() {
+fun ContextThemeWrapper.useAppLanguage() {
+    // The base context: this one's resources must not be touched before the override.
+    val language = baseContext.getString(R.string.ui_language)
+    if (baseContext.textLocale.language == language) return
     applyOverrideConfiguration(
         Configuration().apply {
             // Zero leaves the user's font size alone.
             fontScale = 0f
-            setLocale(Locale("ru", "RU"))
+            setLocale(Locale(language))
         },
     )
 }
+
+val Context.textLocale: Locale get() = resources.configuration.locales[0]
+
+private val Context.decimalMark: Char get() = DecimalFormatSymbols.getInstance(textLocale).decimalSeparator
+
+fun Context.speedText(speed: Float): String = formatSpeed(speed, decimalMark)
+
+fun Context.shiftText(ms: Long): String = formatShift(ms, decimalMark)
+
+fun Context.sizeText(bytes: Long): String =
+    formatSize(bytes, resources.getStringArray(R.array.size_units), decimalMark)
 
 /** Margins in pixels; android.graphics.Insets does not exist before Android 10. */
 data class Safe(val left: Int = 0, val top: Int = 0, val right: Int = 0, val bottom: Int = 0)

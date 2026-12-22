@@ -11,13 +11,21 @@ android {
         applicationId = "app.onemore.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.3.4"
+        versionCode = 9
+        versionName = "1.4"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+        }
+    }
+
+    bundle {
+        // Every language stays in the download: Android's per-app language setting can ask for
+        // one the phone itself is not set to.
+        language {
+            enableSplit = false
         }
     }
 

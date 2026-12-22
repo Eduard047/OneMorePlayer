@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Color
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -17,27 +18,25 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
-import app.onemore.player.R
 import android.view.accessibility.CaptioningManager
-import android.graphics.Color
-import app.onemore.player.core.UndoSeek
+import app.onemore.player.R
 import app.onemore.player.core.Bars
-import app.onemore.player.core.PanelVisibility
-import app.onemore.player.core.NoticeKind
 import app.onemore.player.core.ErrorKind
 import app.onemore.player.core.Feature
 import app.onemore.player.core.LibraryLogic
+import app.onemore.player.core.NoticeKind
+import app.onemore.player.core.PanelVisibility
+import app.onemore.player.core.UndoSeek
 import app.onemore.player.core.VideoItem
 import app.onemore.player.core.ZoomMode
 import app.onemore.player.core.codecName
-import app.onemore.player.core.formatSpeed
 import app.onemore.player.core.formatTime
 import app.onemore.player.data.Bookmark
 import app.onemore.player.data.ClipResult
-import app.onemore.player.data.clipMessage
 import app.onemore.player.data.MediaOutput
 import app.onemore.player.data.SafSubtitleFolders
 import app.onemore.player.data.Settings
+import app.onemore.player.data.clipMessage
 import app.onemore.player.graph
 import app.onemore.player.playback.PlaybackController
 import app.onemore.player.playback.PlaybackListener
@@ -47,7 +46,8 @@ import app.onemore.player.ui.common.PanelHost
 import app.onemore.player.ui.common.Sheet
 import app.onemore.player.ui.common.dp
 import app.onemore.player.ui.common.fadeTo
-import app.onemore.player.ui.common.useRussian
+import app.onemore.player.ui.common.speedText
+import app.onemore.player.ui.common.useAppLanguage
 import app.onemore.player.ui.settings.SettingsActivity
 
 /**
@@ -121,7 +121,7 @@ class PlayerActivity :
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        useRussian()
+        useAppLanguage()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -545,8 +545,8 @@ class PlayerActivity :
 
     private fun renderSpeedTag() {
         val speed = playback.baseSpeed
-        screen.speedTag.text = formatSpeed(speed)
-        screen.speedTag.contentDescription = getString(R.string.speed) + " " + formatSpeed(speed)
+        screen.speedTag.text = speedText(speed)
+        screen.speedTag.contentDescription = getString(R.string.speed) + " " + speedText(speed)
         screen.speedTag.visibility = visible(speed != 1f && !bare && !isLocked && !panels.isOpen && !screen.guide.isShowing)
     }
 

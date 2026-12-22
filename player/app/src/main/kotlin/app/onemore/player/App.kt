@@ -146,7 +146,7 @@ class Graph(context: Context) {
     }
 }
 
-class App : Application() {
+open class App : Application() {
     lateinit var graph: Graph
 
     /** Outside [graph], so that the screen shown after early crashes needs nothing from it. */

@@ -34,7 +34,6 @@ import app.onemore.player.core.ProgressKey
 import app.onemore.player.core.ResumeRules
 import app.onemore.player.core.SortOrder
 import app.onemore.player.core.VideoItem
-import app.onemore.player.core.formatSize
 import app.onemore.player.core.formatTime
 import app.onemore.player.core.permissionDialogBlocked
 import app.onemore.player.core.videoAccess
@@ -63,8 +62,10 @@ import app.onemore.player.ui.common.pillButton
 import app.onemore.player.ui.common.ripple
 import app.onemore.player.ui.common.rounded
 import app.onemore.player.ui.common.row
-import app.onemore.player.ui.common.useRussian
 import app.onemore.player.ui.common.singleLine
+import app.onemore.player.ui.common.sizeText
+import app.onemore.player.ui.common.textLocale
+import app.onemore.player.ui.common.useAppLanguage
 import app.onemore.player.ui.player.PlayerActivity
 import app.onemore.player.ui.safe.SafeActivity
 import app.onemore.player.ui.settings.SettingsActivity
@@ -124,7 +125,7 @@ class LibraryActivity : Activity() {
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
-        useRussian()
+        useAppLanguage()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -532,7 +533,7 @@ class LibraryActivity : Activity() {
             formatTime(position) + " / " + formatTime(duration)
         } else {
             listOfNotNull(
-                video.sizeBytes.takeIf { it > 0 }?.let { formatSize(it) },
+                video.sizeBytes.takeIf { it > 0 }?.let { sizeText(it) },
                 video.addedSec.takeIf { it > 0 }?.let { shortDate(it) },
             ).joinToString(" · ")
         }
@@ -558,9 +559,9 @@ class LibraryActivity : Activity() {
     }
 
     // One formatter: the grid formats a date for every video each time it is rebuilt.
-    private val dateFormat by lazy { SimpleDateFormat("d MMM yyyy", Locale("ru")) }
+    private val dateFormat by lazy { SimpleDateFormat(getString(R.string.date_pattern), textLocale) }
 
-    private val dayFormat by lazy { SimpleDateFormat("d MMM", Locale("ru")) }
+    private val dayFormat by lazy { SimpleDateFormat(getString(R.string.day_pattern), textLocale) }
     private val yearFormat by lazy { SimpleDateFormat("yyyy", Locale.ROOT) }
 
     private fun date(seconds: Long): String = dateFormat.format(Date(seconds * 1000))
@@ -687,7 +688,7 @@ class LibraryActivity : Activity() {
             Sheet(this, getString(R.string.details)) {
                 note(getString(R.string.detail_name, video.name))
                 note(getString(R.string.detail_folder, video.folderName.ifEmpty { getString(R.string.folder_root) }))
-                if (video.sizeBytes > 0) note(getString(R.string.detail_size, formatSize(video.sizeBytes)))
+                if (video.sizeBytes > 0) note(getString(R.string.detail_size, sizeText(video.sizeBytes)))
                 if (video.durationMs > 0) note(getString(R.string.detail_duration, formatTime(video.durationMs)))
                 if (video.width > 0 && video.height > 0) {
                     note(getString(R.string.detail_resolution, video.width, video.height))
