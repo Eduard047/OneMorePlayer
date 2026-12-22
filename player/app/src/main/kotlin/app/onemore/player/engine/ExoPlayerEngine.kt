@@ -159,11 +159,7 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
             it.type == C.TRACK_TYPE_AUDIO || it.type == C.TRACK_TYPE_VIDEO
         }
 
-    private fun unsupported(type: Int): String? {
-        val groups = player.currentTracks.groups.filter { it.type == type }
-        if (groups.isEmpty() || groups.any { it.isSupported }) return null
-        return codecName(groups.first().getTrackFormat(0).sampleMimeType).ifEmpty { "?" }
-    }
+    private fun unsupported(type: Int): String? = unsupportedCodec(player.currentTracks.groups, type)
 
     override fun open(uri: String, startPositionMs: Long, playWhenReady: Boolean) {
         skipped.reset()
@@ -205,7 +201,7 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
                     // Subtitles are converted during extraction; the original type is in codecs.
                     mime = format.codecs?.takeIf { kind == TrackKind.TEXT } ?: format.sampleMimeType,
                     channels = format.channelCount.coerceAtLeast(0),
-                    supported = group.isTrackSupported(i),
+                    supported = group.isTrackSupported(i, EVEN_IF_HEAVY),
                     selected = group.isTrackSelected(i),
                     isDefault = format.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0,
                 )
@@ -296,7 +292,7 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
                 sound.any { it.isSelected } -> soundMayBeHidden = scrubbing
                 // Not switched off by the app (these parameters leave out what scrubbing adds), so
                 // it is only the drag: listeners must not take it for a track that cannot be played.
-                sound.any { it.isSupported } &&
+                sound.any { it.isSupported(EVEN_IF_HEAVY) } &&
                     C.TRACK_TYPE_AUDIO !in player.trackSelectionParameters.disabledTrackTypes -> return
             }
         }
@@ -400,4 +396,17 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
         override fun getSkippedOutputFrameCount(): Long =
             base.skippedOutputFrameCount.also { skipped.update(it, probe.sampleRate) }
     }
+}
+
+/**
+ * A film beyond what the decoder promises (size, frame rate) is still chosen by the player and
+ * usually plays. If it does not, the decoder reports an error of its own.
+ */
+private const val EVEN_IF_HEAVY = true
+
+/** Codec name when there are tracks of this [type] but no decoder for any of them. */
+internal fun unsupportedCodec(groups: List<Tracks.Group>, type: Int): String? {
+    val own = groups.filter { it.type == type }
+    if (own.isEmpty() || own.any { it.isSupported(EVEN_IF_HEAVY) }) return null
+    return codecName(own.first().getTrackFormat(0).sampleMimeType).ifEmpty { "?" }
 }

@@ -7,14 +7,19 @@ import android.net.Uri
 import android.os.Build
 import android.util.LruCache
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 
 /** Still pictures out of one video. Blocking; one caller thread at a time. */
 interface FrameGrabber {
     /** [exact] decodes up to the very frame; otherwise the nearest keyframe is used, which is fast. */
     fun frame(timeMs: Long, maxWidth: Int, maxHeight: Int, exact: Boolean): Bitmap?
     fun close()
+
+    /** No more frames are waiting: let go of what playback might need. */
+    fun idle() = Unit
 }
 
 fun interface FrameGrabberFactory {
@@ -53,6 +58,96 @@ class RetrieverGrabber(context: Context, uri: String) : FrameGrabber {
         retriever = null
     }
 }
+
+/**
+ * Checks every picture of the first way for being broken and then takes the second. A video that
+ * needed the second way once is not tried the first way again.
+ */
+class CheckedGrabbers(
+    private val first: FrameGrabberFactory,
+    private val second: FrameGrabberFactory,
+) : FrameGrabberFactory {
+    private val troubled: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    override fun open(uri: String): FrameGrabber = object : FrameGrabber {
+        private var usual: FrameGrabber? = null
+        private var spare: FrameGrabber? = null
+
+        override fun frame(timeMs: Long, maxWidth: Int, maxHeight: Int, exact: Boolean): Bitmap? {
+            if (uri !in troubled) {
+                val source = usual ?: first.open(uri).also { usual = it }
+                val bitmap = source.frame(timeMs, maxWidth, maxHeight, exact) ?: return null
+                if (!isBroken(bitmap)) return bitmap
+                bitmap.recycle()
+            }
+            val source = spare ?: second.open(uri).also { spare = it }
+            // An empty cell is better than a grey one.
+            val bitmap = source.frame(timeMs, maxWidth, maxHeight, exact)?.takeUnless(::isBroken) ?: return null
+            troubled += uri
+            return bitmap
+        }
+
+        override fun idle() {
+            spare?.idle()
+        }
+
+        override fun close() {
+            usual?.close()
+            spare?.close()
+            usual = null
+            spare = null
+        }
+    }
+}
+
+internal fun isBroken(bitmap: Bitmap): Boolean {
+    // A picture in graphics memory has to be copied out before it can be read.
+    val readable = if (bitmap.config == Bitmap.Config.HARDWARE) {
+        bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return false
+    } else {
+        bitmap
+    }
+    return isBrokenGrey(readable.width, readable.height, readable::getPixel)
+}
+
+/**
+ * What a decoder leaves where it decoded nothing: one flat mid-grey, from somewhere high up down to
+ * the bottom edge. Real scenes that dull are neither that flat nor exactly that grey.
+ */
+internal fun isBrokenGrey(width: Int, height: Int, pixel: (Int, Int) -> Int): Boolean {
+    val columns = minOf(width, 32)
+    val rows = minOf(height, 48)
+    if (columns <= 0 || rows <= 0) return false
+    val lowest = intArrayOf(255, 255, 255)
+    val highest = intArrayOf(0, 0, 0)
+    var grey = 0
+    for (row in rows - 1 downTo 0) {
+        val y = ((2 * row + 1) * height) / (2 * rows)
+        var matching = 0
+        val low = lowest.copyOf()
+        val high = highest.copyOf()
+        for (column in 0 until columns) {
+            val colour = pixel(((2 * column + 1) * width) / (2 * columns), y)
+            val channels = intArrayOf(colour shr 16 and 255, colour shr 8 and 255, colour and 255)
+            if (channels.any { abs(it - 128) > GREY_TOLERANCE }) continue
+            matching++
+            for (i in 0..2) {
+                low[i] = minOf(low[i], channels[i])
+                high[i] = maxOf(high[i], channels[i])
+            }
+        }
+        // The half-decoded row above the grey has stray values of its own: it does not count.
+        if (matching * 20 < columns * 19) break
+        low.copyInto(lowest)
+        high.copyInto(highest)
+        grey++
+    }
+    return grey * 5 >= rows * 3 && (0..2).all { highest[it] - lowest[it] <= GREY_SPREAD }
+}
+
+// Wide enough for 16-bit bitmaps, which store mid-grey as 132, 130, 132.
+private const val GREY_TOLERANCE = 6
+private const val GREY_SPREAD = 8
 
 /** Shrinks a full-size frame right away; holding many of them would exhaust a small phone. */
 internal fun scaleInto(source: Bitmap, maxWidth: Int, maxHeight: Int): Bitmap {
@@ -95,6 +190,7 @@ class FrameLoader(
     @Volatile var broken = false
         private set
     private val previewGeneration = AtomicInteger()
+    private val waiting = AtomicInteger()
 
     @Volatile private var closed = false
 
@@ -130,12 +226,16 @@ class FrameLoader(
 
     private fun submit(task: () -> Unit) {
         if (closed || worker.isShutdown) return
-        worker.execute { if (!closed) task() }
+        waiting.incrementAndGet()
+        worker.execute {
+            if (!closed) task()
+            if (waiting.decrementAndGet() == 0) grabber?.idle()
+        }
     }
 
     private fun fetch(timeMs: Long): Bitmap? {
         memory.get(timeMs)?.let { return it }
-        val file = cacheDir?.let { File(it, "${identity.hashCode().toUInt()}_${identity.length}_$timeMs.jpg") }
+        val file = cacheDir?.let { File(it, "$CACHE_VERSION${identity.hashCode().toUInt()}_${identity.length}_$timeMs.jpg") }
         if (file != null && file.isFile) {
             android.graphics.BitmapFactory.decodeFile(file.path)?.let {
                 memory.put(timeMs, it)
@@ -184,6 +284,9 @@ class FrameLoader(
         private const val PREVIEW_STEP_MS = 500L
         private const val DISK_FILES = 600
         private const val MAX_FAILURES = 3
+
+        // Earlier versions may have saved grey pictures; this name leaves those unread.
+        private const val CACHE_VERSION = "v2_"
 
         /** Keeps the disk cache bounded; call on a background thread. */
         fun trim(cacheDir: File) {

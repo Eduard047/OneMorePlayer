@@ -9,7 +9,9 @@ import android.os.SystemClock
 import app.onemore.player.core.Clock
 import app.onemore.player.core.Journal
 import app.onemore.player.core.VideoItem
+import app.onemore.player.data.CheckedGrabbers
 import app.onemore.player.data.ClipCutter
+import app.onemore.player.data.CodecGrabber
 import app.onemore.player.data.ContentIdentifier
 import app.onemore.player.data.FileContentIdentifier
 import app.onemore.player.data.SafSubtitleFolders
@@ -48,7 +50,7 @@ class Graph(context: Context) {
     }
     var engineFactory = EngineFactory { ExoPlayerEngine(it) }
     var videos: VideoSource = MediaStoreVideos(app)
-    var grabbers = FrameGrabberFactory { RetrieverGrabber(app, it) }
+    var grabbers: FrameGrabberFactory = CheckedGrabbers({ RetrieverGrabber(app, it) }, { CodecGrabber(app, it) })
     var thumbnails: ThumbnailSource = SystemThumbnails(app)
     var clips: ClipCutter = MuxerClipCutter(app)
     var effects: (Int) -> AudioEffects = { PlatformAudioEffects(it) }

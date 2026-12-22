@@ -2,7 +2,12 @@ package app.onemore.player.engine
 
 import android.net.Uri
 import android.os.Looper
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -159,6 +164,18 @@ class ExoPlayerEngineTest {
         assertEquals(1, selected())
         assertTrue("reported $reported", reported.none { it == 0 })
         engine.release()
+    }
+
+    private fun hevc(support: Int): List<Tracks.Group> {
+        val format = Format.Builder().setSampleMimeType("video/hevc").setWidth(2560).setHeight(1440).build()
+        return listOf(Tracks.Group(TrackGroup(format), false, intArrayOf(support), booleanArrayOf(true)))
+    }
+
+    @Test
+    fun aFilmHeavierThanTheDecoderPromisesIsNotCalledUnsupported() {
+        assertNull(unsupportedCodec(hevc(C.FORMAT_HANDLED), C.TRACK_TYPE_VIDEO))
+        assertNull(unsupportedCodec(hevc(C.FORMAT_EXCEEDS_CAPABILITIES), C.TRACK_TYPE_VIDEO))
+        assertTrue(unsupportedCodec(hevc(C.FORMAT_UNSUPPORTED_SUBTYPE), C.TRACK_TYPE_VIDEO) != null)
     }
 
     @Test

@@ -19,11 +19,13 @@ fun interface ThumbnailSource {
 
 class SystemThumbnails(private val context: Context) : ThumbnailSource {
     override fun load(uri: String, width: Int, height: Int, signal: CancellationSignal): Bitmap? = try {
-        if (Build.VERSION.SDK_INT >= 29) {
+        val bitmap = if (Build.VERSION.SDK_INT >= 29) {
             context.contentResolver.loadThumbnail(Uri.parse(uri), Size(width, height), signal)
         } else {
             decode(uri, width, height, signal)
         }
+        // The system's thumbnails come from the same retriever, grey frames included.
+        if (bitmap == null || !isBroken(bitmap)) bitmap else again(uri, width, height, signal)
     } catch (e: OperationCanceledException) {
         null
     } catch (e: Exception) {
@@ -31,6 +33,17 @@ class SystemThumbnails(private val context: Context) : ThumbnailSource {
         null
     } catch (e: OutOfMemoryError) {
         null
+    }
+
+    private fun again(uri: String, width: Int, height: Int, signal: CancellationSignal): Bitmap? {
+        signal.throwIfCanceled()
+        val grabber = CodecGrabber(context, uri)
+        return try {
+            // The middle, as the system does: the start of a film is often black.
+            grabber.frame(grabber.durationMs / 2, width, height, exact = false)?.takeUnless(::isBroken)
+        } finally {
+            grabber.close()
+        }
     }
 
     private fun decode(uri: String, width: Int, height: Int, signal: CancellationSignal): Bitmap? {

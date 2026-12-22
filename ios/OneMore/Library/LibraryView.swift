@@ -237,6 +237,8 @@ private struct AccessCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text)
             Button(button, action: action).buttonStyle(.borderedProminent)
+                // С самым крупным шрифтом кнопка в три строки: капсула стала бы кляксой.
+                .buttonBorderShape(.roundedRectangle(radius: 18))
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
