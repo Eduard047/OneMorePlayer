@@ -22,7 +22,7 @@ extension PlayerModel {
         if !engine.isPlaying { engine.play() }
         updateSubtitle(plan.start)
         Haptics.light()
-        flash("«Что он сказал?» · 0,8×")
+        flash(String(localized: "«Что он сказал?» · 0,8×"))
     }
 
     func updateReplay(_ time: Double) {
@@ -114,7 +114,7 @@ extension PlayerModel {
         guard case .file(let url) = item.source else { return }
         Task {
             let cues = await Task.detached(priority: .userInitiated) { () -> [SubtitleCue] in
-                guard let file = SubtitleMatch.find(for: url),
+                guard let file = SubtitleMatch.find(for: url, language: AppLanguage.subtitles),
                       let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
                       size <= SubtitleMatch.maximumBytes,
                       let data = try? Data(contentsOf: file) else { return [] }
@@ -155,12 +155,12 @@ extension PlayerModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else {
-            flash("Не получилось прочитать файл субтитров", seconds: 3)
+            flash(String(localized: "Не получилось прочитать файл субтитров"), seconds: 3)
             return
         }
         let cues = SubtitleParser.parse(data)
         guard !cues.isEmpty else {
-            flash("В файле не нашлось реплик. Нужен SRT или VTT.", seconds: 3)
+            flash(String(localized: "В файле не нашлось реплик. Нужен SRT или VTT."), seconds: 3)
             return
         }
         subtitlesChosen = true
@@ -187,7 +187,7 @@ extension PlayerModel {
         }
         timeline = SubtitleTimeline(cues: cues, offset: shift)
         showExternalSubtitles()
-        hint("lines", "Поиск по репликам: «Ещё» → «Дополнительно»")
+        hint("lines", String(localized: "Поиск по репликам: «Ещё» → «Дополнительно»"))
     }
 
     func chooseExternalSubtitles() {
@@ -265,7 +265,7 @@ extension PlayerModel {
         userTouched()
         settings.nightSound.toggle()
         applyNightSound()
-        hint("night", "Тихие голоса громче, взрывы тише")
+        hint("night", String(localized: "Тихие голоса громче, взрывы тише"))
     }
 
     func applyNightSound() {
@@ -276,12 +276,12 @@ extension PlayerModel {
             guard current == generation else { return }
             if !ok {
                 settings.nightSound = false
-                flash("Ночной звук для этого видео не поддерживается", seconds: 3)
+                flash(String(localized: "Ночной звук для этого видео не поддерживается"), seconds: 3)
                 return
             }
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             if current == generation && engine.nightSoundUnsupported {
-                flash("Ночной звук не работает с этой звуковой дорожкой", seconds: 3)
+                flash(String(localized: "Ночной звук не работает с этой звуковой дорожкой"), seconds: 3)
             }
         }
     }
@@ -293,7 +293,7 @@ extension PlayerModel {
         settings.skipSilence.toggle()
         if settings.skipSilence {
             startSilenceAnalysis()
-            hint("silence", "Паузы пропускаются — удобно для лекций")
+            hint("silence", String(localized: "Паузы пропускаются — удобно для лекций"))
         } else {
             silenceTask?.cancel()
             silentSpans = []
@@ -315,7 +315,7 @@ extension PlayerModel {
             } catch {
                 guard current == generation, !Task.isCancelled else { return }
                 silenceState = .failed
-                flash("Не получилось разобрать звук этого видео", seconds: 3)
+                flash(String(localized: "Не получилось разобрать звук этого видео"), seconds: 3)
             }
         }
     }
@@ -338,7 +338,7 @@ extension PlayerModel {
             bookmarks.sort()
         }
         save()
-        flash("Закладка \(TimeFormat.clock(time))")
+        flash(String(localized: "Закладка \(TimeFormat.clock(time))"))
     }
 
     func removeBookmarks(at offsets: IndexSet) {
@@ -350,13 +350,13 @@ extension PlayerModel {
         userTouched()
         abLoop.setA(engine.currentTime)
         clipState = .idle
-        hint("clip", "Отметьте A и B, чтобы повторять отрезок или вырезать его")
+        hint("clip", String(localized: "Отметьте A и B, чтобы повторять отрезок или вырезать его"))
     }
 
     func setPointB() {
         userTouched()
         if !abLoop.setB(engine.currentTime) {
-            flash("Точка B должна быть позже A", seconds: 2)
+            flash(String(localized: "Точка B должна быть позже A"), seconds: 2)
         }
         clipState = .idle
     }
@@ -382,7 +382,7 @@ extension PlayerModel {
                 if current == generation {
                     clipState = .failed(error.localizedDescription)
                 } else {
-                    tell("Не получилось сохранить фрагмент. \(error.localizedDescription)", title: "Не получилось")
+                    tell(String(localized: "Не получилось сохранить фрагмент. \(error.localizedDescription)"), title: String(localized: "Не получилось"))
                 }
             }
         }
@@ -399,9 +399,9 @@ extension PlayerModel {
             }
             try manager.moveItem(at: url, to: documents.appendingPathComponent(name))
             app.library.reload()
-            tell("Фрагмент сохранён в папке One More: \(name)", title: "Готово")
+            tell(String(localized: "Фрагмент сохранён в папке One More: \(name)"), title: String(localized: "Готово"))
         } catch {
-            tell("Не получилось сохранить фрагмент. \(error.localizedDescription)", title: "Не получилось")
+            tell(String(localized: "Не получилось сохранить фрагмент. \(error.localizedDescription)"), title: String(localized: "Не получилось"))
         }
     }
 
@@ -418,7 +418,7 @@ extension PlayerModel {
         Task {
             do {
                 try await PhotoSaver.save(video: url)
-                flash("Момент сохранён в «Фото»")
+                flash(String(localized: "Момент сохранён в «Фото»"))
             } catch {
                 flash(error.localizedDescription, seconds: 3)
             }
@@ -435,7 +435,7 @@ extension PlayerModel {
             do {
                 let image = try await FrameProvider.fullFrame(asset: asset, at: time)
                 try await PhotoSaver.save(image: image)
-                flash("Кадр сохранён в «Фото»")
+                flash(String(localized: "Кадр сохранён в «Фото»"))
             } catch {
                 flash(error.localizedDescription, seconds: 3)
             }
@@ -454,15 +454,15 @@ extension PlayerModel {
     func markIntroStart() {
         userTouched()
         pendingIntroStart = engine.currentTime
-        flash("Начало заставки \(TimeFormat.clock(engine.currentTime))")
-        hint("intro", "Теперь отметьте конец заставки")
+        flash(String(localized: "Начало заставки \(TimeFormat.clock(engine.currentTime))"))
+        hint("intro", String(localized: "Теперь отметьте конец заставки"))
     }
 
     func markIntroEnd() {
         userTouched()
         guard let folderKey,
               let marker = IntroMarker(start: pendingIntroStart ?? intro?.start ?? 0, end: engine.currentTime) else {
-            flash("Конец заставки должен быть позже начала", seconds: 2)
+            flash(String(localized: "Конец заставки должен быть позже начала"), seconds: 2)
             return
         }
         intro = marker
@@ -473,7 +473,7 @@ extension PlayerModel {
         var skipper = IntroSkipper()
         _ = skipper.autoSkipTarget(marker: marker, position: marker.start, enabled: true)
         introSkipper = skipper
-        flash("Готово. В других видео этой папки заставку можно будет пропустить", seconds: 3)
+        flash(String(localized: "Готово. В других видео этой папки заставку можно будет пропустить"), seconds: 3)
     }
 
     func removeIntro() {
@@ -490,7 +490,7 @@ extension PlayerModel {
         guard scrub == nil, barScrub == nil else { return }
         if let target = introSkipper.autoSkipTarget(marker: intro, position: time, enabled: settings.autoSkipIntro) {
             engine.seek(to: target, exact: true)
-            flash("Заставка пропущена")
+            flash(String(localized: "Заставка пропущена"))
             return
         }
         let inside = intro?.contains(time) == true
@@ -520,7 +520,7 @@ extension PlayerModel {
             if settings.sleepDetect { shake.start() }
             tickSleep()
             if settings.sleepDetect {
-                hint("sleep", "Под конец звук затихнет. Касание или встряска добавят 15 минут")
+                hint("sleep", String(localized: "Под конец звук затихнет. Касание или встряска добавят 15 минут"))
             }
         } else {
             sleepRemaining = nil
@@ -561,7 +561,7 @@ extension PlayerModel {
         sleep = timer
         sleepRemaining = Double(SleepTimer.extendMinutes * 60)
         applyFade(1)
-        flash("Ещё \(SleepTimer.extendMinutes) минут", seconds: 2)
+        flash(String(localized: "Ещё \(SleepTimer.extendMinutes) минут"), seconds: 2)
     }
 
     func expireSleep() {
@@ -617,7 +617,7 @@ extension PlayerModel {
                 app.hints = budget
                 store.markHint("recap")
                 store.save()
-                recapHint = "Давно не смотрели? Коснитесь кадра, чтобы начать с него"
+                recapHint = String(localized: "Давно не смотрели? Коснитесь кадра, чтобы начать с него")
             }
             post(.recap, duration: 15)
         }

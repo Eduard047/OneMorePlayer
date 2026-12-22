@@ -1,7 +1,8 @@
 import UIKit
 import XCTest
 
-/// Приложение запускается со встроенным образцом (90 с) и на паузе.
+/// Приложение запускается со встроенным образцом (90 с) и на паузе, по-русски при любом языке симулятора:
+/// ожидаемые тексты в тестах русские.
 @MainActor
 final class OneMoreUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -10,7 +11,13 @@ final class OneMoreUITests: XCTestCase {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
-        app.launchArguments = ["-uiTestSample", "-uiTestPaused"]
+        launch(language: "ru", locale: "ru_RU")
+    }
+
+    /// Единственное место, где задаётся язык приложения в тестах.
+    private func launch(language: String, locale: String) {
+        app.launchArguments = ["-uiTestSample", "-uiTestPaused",
+                               "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         app.launch()
     }
 
@@ -72,6 +79,19 @@ final class OneMoreUITests: XCTestCase {
     func testOpensSample() {
         openSample()
         attach("player")
+    }
+
+    func testEnglishAndUkrainian() {
+        for (language, locale, more) in [("en", "en_US", "More"), ("uk", "uk_UA", "Ще")] {
+            app.terminate()
+            XCUIDevice.shared.orientation = .portrait
+            launch(language: language, locale: locale)
+            openSample()
+            XCTAssertEqual(element("player.more").label, more)
+            element("player.more").tap()
+            XCTAssertTrue(app.navigationBars[more].waitForExistence(timeout: 5), "не открылся лист «\(more)»")
+            attach("more-\(language)")
+        }
     }
 
     func testDoubleTapRightSeeksTenSeconds() {

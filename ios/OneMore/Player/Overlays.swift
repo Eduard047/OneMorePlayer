@@ -52,9 +52,9 @@ struct HUDOverlay: View {
             if let badge = model.seekBadge { seekBadge(badge) }
             VStack(spacing: 8) {
                 if let speed = model.holdSpeed {
-                    capsule(TimeFormat.speed(speed))
+                    capsule(TimeFormat.speed(speed, locale: AppLanguage.locale))
                 } else if model.replay == nil && !SpeedRules.isNormal(model.baseSpeed) {
-                    capsule(TimeFormat.speed(model.baseSpeed))
+                    capsule(TimeFormat.speed(model.baseSpeed, locale: AppLanguage.locale))
                         .accessibilityIdentifier("player.speedBadge")
                 }
                 if let text = model.scrubText { capsule(text).font(.title2.monospacedDigit()) }
@@ -229,7 +229,7 @@ struct BannerOverlay: View {
         }
     }
 
-    private func action(_ title: String, _ run: @escaping () -> Void) -> some View {
+    private func action(_ title: LocalizedStringKey, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Text(title)
                 .frame(minWidth: 44, minHeight: 44)
@@ -305,7 +305,7 @@ struct NextCardOverlay: View {
         }
     }
 
-    private func choice(_ title: String) -> some View {
+    private func choice(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
@@ -398,7 +398,7 @@ struct GestureGuideOverlay: View {
         .allowsHitTesting(false)
     }
 
-    private func line(_ icon: String, _ text: String) -> some View {
+    private func line(_ icon: String, _ text: LocalizedStringKey) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title2)

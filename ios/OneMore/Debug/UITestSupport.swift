@@ -33,6 +33,6 @@ enum UITestSupport {
     static func sampleItems() -> [VideoItem] {
         guard useSample, let url = Bundle.main.url(forResource: "sample", withExtension: "mp4") else { return [] }
         return [VideoItem(id: "uitest-sample", name: "sample.mp4", source: .file(url),
-                          folderKey: "uitest", folderName: "Образец", date: Date(), size: 0, duration: 0)]
+                          folderKey: "uitest", folderName: String(localized: "Образец"), date: Date(), size: 0, duration: 0)]
     }
 }

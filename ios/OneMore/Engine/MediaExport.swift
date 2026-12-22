@@ -17,12 +17,12 @@ enum ClipExporter {
         var source = asset
         if let audioTrack { source = try await onlyAudio(audioTrack, of: asset, range: range) }
         guard let session = AVAssetExportSession(asset: source, presetName: AVAssetExportPresetPassthrough) else {
-            throw ExportFailure(message: "Это видео нельзя вырезать без перекодирования.")
+            throw ExportFailure(message: String(localized: "Это видео нельзя вырезать без перекодирования."))
         }
         let type: AVFileType = session.supportedFileTypes.contains(.mp4) ? .mp4 : .mov
         let base = (name as NSString).deletingPathExtension
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(base) фрагмент \(Int(from))-\(Int(to))")
+            .appendingPathComponent(String(localized: "\(base) фрагмент \(Int(from))-\(Int(to))"))
             .appendingPathExtension(type == .mp4 ? "mp4" : "mov")
         try? FileManager.default.removeItem(at: url)
         session.outputURL = url
@@ -33,7 +33,7 @@ enum ClipExporter {
             session.exportAsynchronously { continuation.resume() }
         }
         guard session.status == .completed else {
-            throw ExportFailure(message: "Не получилось вырезать: кодек этого видео не поддерживается.")
+            throw ExportFailure(message: String(localized: "Не получилось вырезать: кодек этого видео не поддерживается."))
         }
         return url
     }
@@ -48,7 +48,7 @@ enum ClipExporter {
                                                           preferredTrackID: kCMPersistentTrackID_Invalid),
               let audioCopy = composition.addMutableTrack(withMediaType: .audio,
                                                           preferredTrackID: kCMPersistentTrackID_Invalid) else {
-            throw ExportFailure(message: "Не получилось взять в фрагмент выбранную звуковую дорожку.")
+            throw ExportFailure(message: String(localized: "Не получилось взять в фрагмент выбранную звуковую дорожку."))
         }
         try videoCopy.insertTimeRange(range, of: video, at: .zero)
         videoCopy.preferredTransform = try await video.load(.preferredTransform)
@@ -64,7 +64,7 @@ enum PhotoSaver {
     private static func authorize() async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            throw ExportFailure(message: "Нет доступа к «Фото». Разрешите его в Настройках.")
+            throw ExportFailure(message: String(localized: "Нет доступа к «Фото». Разрешите его в Настройках."))
         }
     }
 

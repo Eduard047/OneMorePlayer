@@ -83,7 +83,7 @@ struct LibraryView: View {
             .alert(library.messageTitle, isPresented: Binding(get: { library.message != nil }, set: {
                 if !$0 {
                     library.message = nil
-                    library.messageTitle = "Не получилось"
+                    library.messageTitle = String(localized: "Не получилось")
                 }
             })) {
                 Button("Понятно", role: .cancel) {}
@@ -173,8 +173,8 @@ struct LibraryView: View {
                 ProgressView().frame(maxWidth: .infinity)
             } else {
                 Text(query.isEmpty
-                     ? "Пока нет видео. Добавьте файлы или папку кнопкой «+», или положите видео в папку One More в «Файлах»."
-                     : "Ничего не нашлось")
+                     ? String(localized: "Пока нет видео. Добавьте файлы или папку кнопкой «+», или положите видео в папку One More в «Файлах».")
+                     : String(localized: "Ничего не нашлось"))
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
@@ -240,8 +240,8 @@ struct LibraryView: View {
 
 @MainActor
 private struct AccessCard: View {
-    let text: String
-    let button: String
+    let text: LocalizedStringKey
+    let button: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {

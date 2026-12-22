@@ -81,7 +81,7 @@ extension PlayerModel {
             userChosePlace()
             engine.seek(to: target, exact: true)
             position = target
-            seekBadge = SeekBadge(side: side, text: TimeFormat.series(side: side, total: total))
+            seekBadge = SeekBadge(side: side, text: TimeFormat.series(side: side, total: total, locale: AppLanguage.locale))
             Haptics.light()
         case .seekSeriesEnd:
             if let current = series { offerReturnPoint(from: current.origin, to: current.target) }
@@ -106,7 +106,7 @@ extension PlayerModel {
             let shown = cancel ? state.origin : state.target
             engine.seek(to: shown, exact: false)
             position = shown
-            scrubText = cancel ? "Отпустите, чтобы отменить"
+            scrubText = cancel ? String(localized: "Отпустите, чтобы отменить")
                 : TimeFormat.scrub(delta: state.target - state.origin, target: state.target)
         case .scrubEnd:
             finishScrub(apply: true)
@@ -142,9 +142,9 @@ extension PlayerModel {
             zoom.end(fillScale: fillScale)
             rememberZoom()
             if zoom.scale == 1 {
-                flash("Вписать")
+                flash(String(localized: "Вписать"))
             } else if zoom.scale == fillScale {
-                flash("Заполнить")
+                flash(String(localized: "Заполнить"))
             } else {
                 flash("\(Int((zoom.scale * 100).rounded())) %")
             }
@@ -191,7 +191,7 @@ extension PlayerModel {
         engine.seek(to: target, exact: false)
         position = target
         let precision = BarScrubber.precision(heightAboveBar: above)
-        scrubText = TimeFormat.clock(target) + (precision == 1 ? "" : precision == 0.5 ? " · точность ½" : " · точность ¼")
+        scrubText = TimeFormat.clock(target) + (precision == 1 ? "" : precision == 0.5 ? String(localized: " · точность ½") : String(localized: " · точность ¼"))
     }
 
     /// Палец убран с полосы.

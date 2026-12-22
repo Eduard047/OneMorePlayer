@@ -45,7 +45,7 @@ struct MoreSheet: View {
     private var speed: some View {
         Section("Скорость") {
             HStack {
-                Text(TimeFormat.speed(model.baseSpeed)).font(.title3.monospacedDigit())
+                Text(TimeFormat.speed(model.baseSpeed, locale: AppLanguage.locale)).font(.title3.monospacedDigit())
                 Spacer()
                 Button("−") { model.setSpeed(model.baseSpeed - SpeedRules.step) }
                     .buttonStyle(CompactButtonStyle())
@@ -59,7 +59,7 @@ struct MoreSheet: View {
                     Button {
                         model.setSpeed(value)
                     } label: {
-                        Text(TimeFormat.speed(value))
+                        Text(TimeFormat.speed(value, locale: AppLanguage.locale))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                             .frame(maxWidth: .infinity, minHeight: 44)
@@ -89,9 +89,9 @@ struct MoreSheet: View {
     private var marks: some View {
         Section {
             HStack {
-                Button(model.abLoop.a.map { "A: \(TimeFormat.clock($0))" } ?? "Отметить A") { model.setPointA() }
+                Button(model.abLoop.a.map { "A: \(TimeFormat.clock($0))" } ?? String(localized: "Отметить A")) { model.setPointA() }
                     .buttonStyle(CompactButtonStyle())
-                Button(model.abLoop.b.map { "B: \(TimeFormat.clock($0))" } ?? "Отметить B") { model.setPointB() }
+                Button(model.abLoop.b.map { "B: \(TimeFormat.clock($0))" } ?? String(localized: "Отметить B")) { model.setPointB() }
                     .buttonStyle(CompactButtonStyle())
                     .disabled(model.abLoop.a == nil)
                 Spacer()

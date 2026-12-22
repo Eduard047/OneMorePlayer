@@ -20,7 +20,7 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
     @Published private(set) var isLoading = false
     @Published private(set) var roots: [SavedRoot] = []
     @Published var message: String?
-    var messageTitle = "Не получилось"
+    var messageTitle = String(localized: "Не получилось")
 
     private let defaults: UserDefaults
     /// Адреса с открытым доступом (security scope), пока приложение работает.
@@ -76,7 +76,7 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
                 for source in sources {
                     if source.isFolder {
                         items += LibraryScanner.folder(source.url, name: source.name)
-                    } else if let item = LibraryScanner.fileItem(source.url, folderKey: "files", folderName: "Добавленные файлы") {
+                    } else if let item = LibraryScanner.fileItem(source.url, folderKey: "files", folderName: String(localized: "Добавленные файлы")) {
                         items.append(item)
                     }
                 }
@@ -212,7 +212,7 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         } else {
             guard let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
                 if scoped { url.stopAccessingSecurityScopedResource() }
-                message = "Не получилось запомнить доступ. Выберите файл ещё раз."
+                message = String(localized: "Не получилось запомнить доступ. Выберите файл ещё раз.")
                 return nil
             }
             let root = SavedRoot(id: UUID().uuidString, bookmark: data, isFolder: isFolder, name: url.lastPathComponent)
@@ -222,7 +222,7 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         }
         reload()
         if isFolder { return nil }
-        return LibraryScanner.fileItem(url, folderKey: "files", folderName: "Добавленные файлы")
+        return LibraryScanner.fileItem(url, folderKey: "files", folderName: String(localized: "Добавленные файлы"))
     }
 
     /// Убирает из списка. Сами файлы не удаляются.
@@ -245,12 +245,12 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         switch item.source {
         case .file(let url):
             guard FileManager.default.isReadableFile(atPath: url.path) else {
-                throw ExportFailure(message: "Файл недоступен: его переместили или удалили.")
+                throw ExportFailure(message: String(localized: "Файл недоступен: его переместили или удалили."))
             }
             return .url(url)
         case .photo(let identifier):
             guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else {
-                throw ExportFailure(message: "Этого видео больше нет в «Фото» или к нему закрыт доступ.")
+                throw ExportFailure(message: String(localized: "Этого видео больше нет в «Фото» или к нему закрыт доступ."))
             }
             let options = PHVideoRequestOptions()
             options.isNetworkAccessAllowed = false
@@ -262,8 +262,8 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
                     } else {
                         let cloud = (info?[PHImageResultIsInCloudKey] as? Bool) == true
                         continuation.resume(throwing: ExportFailure(message: cloud
-                            ? "Видео хранится в iCloud. Откройте его в «Фото», чтобы оно скачалось на устройство."
-                            : "«Фото» не отдаёт это видео."))
+                            ? String(localized: "Видео хранится в iCloud. Откройте его в «Фото», чтобы оно скачалось на устройство.")
+                            : String(localized: "«Фото» не отдаёт это видео.")))
                     }
                 }
             }
@@ -278,7 +278,7 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         case .photo(let identifier):
             guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject,
                   let resource = PHAssetResource.assetResources(for: asset).first(where: { $0.type == .video }) else {
-                throw ExportFailure(message: "Не получилось прочитать видео из «Фото».")
+                throw ExportFailure(message: String(localized: "Не получилось прочитать видео из «Фото»."))
             }
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(resource.originalFilename)
             try? FileManager.default.removeItem(at: url)

@@ -9,8 +9,8 @@ root = File.expand_path('..', __dir__)
 project_path = File.join(root, 'OneMore.xcodeproj')
 FileUtils.rm_rf(project_path)
 project = Xcodeproj::Project.new(project_path, false, 60)
-project.root_object.development_region = 'ru'
-project.root_object.known_regions = %w[ru en Base]
+project.root_object.development_region = 'en'
+project.root_object.known_regions = %w[en ru uk Base]
 project.root_object.attributes['LastUpgradeCheck'] = '1500'
 project.root_object.attributes['LastSwiftUpdateCheck'] = '1500'
 
@@ -70,6 +70,8 @@ project.build_configurations.each do |config|
   s = config.build_settings
   s['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
   s['SWIFT_VERSION'] = '5.0'
+  s['LOCALIZATION_PREFERS_STRING_CATALOGS'] = 'YES'
+  s['SWIFT_EMIT_LOC_STRINGS'] = 'YES'
   s['ENABLE_USER_SCRIPT_SANDBOXING'] = 'YES'
 end
 
@@ -78,8 +80,8 @@ common = {
   'IPHONEOS_DEPLOYMENT_TARGET' => '16.0',
   'TARGETED_DEVICE_FAMILY' => '1,2',
   'CODE_SIGN_STYLE' => 'Automatic',
-  'CURRENT_PROJECT_VERSION' => '7',
-  'MARKETING_VERSION' => '1.2.4',
+  'CURRENT_PROJECT_VERSION' => '8',
+  'MARKETING_VERSION' => '1.3',
   'PRODUCT_NAME' => '$(TARGET_NAME)'
 }
 

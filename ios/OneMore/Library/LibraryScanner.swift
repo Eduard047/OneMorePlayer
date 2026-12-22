@@ -8,10 +8,10 @@ enum LibraryScanner {
         let resources = PHAssetResource.assetResources(for: asset)
         let resource = resources.first { $0.type == .video } ?? resources.first
         return VideoItem(id: "ph:" + asset.localIdentifier,
-                         name: resource?.originalFilename ?? "Видео",
+                         name: resource?.originalFilename ?? String(localized: "Видео"),
                          source: .photo(localIdentifier: asset.localIdentifier),
                          folderKey: VideoItem.photosFolderKey,
-                         folderName: "Фото",
+                         folderName: String(localized: "Фото"),
                          date: asset.creationDate ?? .distantPast,
                          size: 0,
                          duration: asset.duration)
@@ -35,7 +35,7 @@ enum LibraryScanner {
                 .enumerateObjects { asset, _, _ in ids.append("ph:" + asset.localIdentifier) }
             if !ids.isEmpty {
                 albums.append(VideoFolder(id: "album:" + collection.localIdentifier,
-                                          name: collection.localizedTitle ?? "Альбом",
+                                          name: collection.localizedTitle ?? String(localized: "Альбом"),
                                           itemIDs: ids))
             }
         }

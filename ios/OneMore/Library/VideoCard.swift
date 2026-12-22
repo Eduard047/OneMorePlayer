@@ -91,11 +91,11 @@ struct VideoCard: View {
 
     private var details: String {
         var parts: [String] = []
-        let size = TimeFormat.fileSize(item.size)
+        let size = TimeFormat.fileSize(item.size, locale: AppLanguage.locale)
         if !size.isEmpty { parts.append(size) }
         if item.date != .distantPast {
             parts.append(item.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted)
-                .locale(Locale(identifier: "ru_RU"))))
+                .locale(AppLanguage.locale)))
         }
         return parts.joined(separator: " · ")
     }
@@ -160,10 +160,10 @@ struct VideoInfoView: View {
                 row("Имя", item.name)
                 row("Папка", item.folderName)
                 if item.duration > 0 { row("Длительность", TimeFormat.clock(item.duration)) }
-                if item.size > 0 { row("Размер", TimeFormat.fileSize(item.size)) }
+                if item.size > 0 { row("Размер", TimeFormat.fileSize(item.size, locale: AppLanguage.locale)) }
                 if item.date != .distantPast {
                     row("Дата", item.date.formatted(Date.FormatStyle(date: .long, time: .shortened)
-                        .locale(Locale(identifier: "ru_RU"))))
+                        .locale(AppLanguage.locale)))
                 }
             }
             .navigationTitle("Сведения")
@@ -177,7 +177,7 @@ struct VideoInfoView: View {
         .presentationDetents([.medium, .large])
     }
 
-    private func row(_ title: String, _ value: String) -> some View {
+    private func row(_ title: LocalizedStringKey, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title).foregroundColor(.secondary)
             Spacer()

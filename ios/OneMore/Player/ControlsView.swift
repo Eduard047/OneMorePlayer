@@ -115,14 +115,14 @@ struct ControlsView: View {
 @MainActor
 struct PanelButton: View {
     let icon: String
-    let label: String
+    let label: LocalizedStringKey
     let id: String
-    var title: String?
+    var title: LocalizedStringKey?
     var size: CGFloat
     var side: CGFloat
     let action: () -> Void
 
-    init(_ icon: String, label: String, id: String, title: String? = nil,
+    init(_ icon: String, label: LocalizedStringKey, id: String, title: LocalizedStringKey? = nil,
          size: CGFloat = 22, side: CGFloat = 48, action: @escaping () -> Void) {
         self.icon = icon
         self.label = label

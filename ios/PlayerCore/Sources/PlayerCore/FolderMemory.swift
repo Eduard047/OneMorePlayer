@@ -55,8 +55,13 @@ public enum TrackMatch {
 /// Какой файл субтитров относится к видео.
 public enum SubtitleMatch {
     private static let extensions = ["srt", "vtt"]
-    private static let russian: Set<String> = ["ru", "rus", "russian", "рус", "русский", "русские"]
-    private static let known: Set<String> = russian.union([
+    /// Как люди помечают язык в имени файла. Для остальных языков хватает двухбуквенного кода.
+    private static let spellings: [String: Set<String>] = [
+        "ru": ["ru", "rus", "russian", "рус", "русский", "русские"],
+        "en": ["en", "eng", "english", "англ", "английские"],
+        "uk": ["uk", "ukr", "ua", "ukrainian", "укр", "українська", "українські", "украинские"],
+    ]
+    private static let known: Set<String> = spellings.values.reduce(into: Set<String>()) { $0.formUnion($1) }.union([
         "en", "eng", "english", "англ", "английские", "forced", "full", "sdh", "cc", "sub", "subs",
         "форс", "форсированные", "полные", "de", "ger", "fr", "fre", "es", "spa", "uk", "ukr",
     ])
@@ -70,7 +75,9 @@ public enum SubtitleMatch {
 
     /// Номер лучшего файла для `video`, или nil. Имя должно совпадать с именем видео,
     /// дальше может идти только пометка языка. `nested`: файл лежит в папке субтитров.
-    public static func pick(video: String, files: [(name: String, nested: Bool)]) -> Int? {
+    /// `language`: двухбуквенный код языка, субтитры на котором важнее.
+    public static func pick(video: String, files: [(name: String, nested: Bool)], language wanted: String = "ru") -> Int? {
+        let preferred = spellings[wanted] ?? [wanted]
         let base = fold(stem(video))
         guard !base.isEmpty else { return nil }
         var best: (index: Int, rank: [Int], name: String)?
@@ -79,7 +86,7 @@ public enum SubtitleMatch {
             guard let order = extensions.firstIndex(of: ext) else { continue }
             let name = fold(stem(file.name))
             guard name.hasPrefix(base), let words = marks(String(name.dropFirst(base.count))) else { continue }
-            let language = words.contains(where: russian.contains) ? 0 : words.isEmpty ? 1 : 2
+            let language = words.contains(where: preferred.contains) ? 0 : words.isEmpty ? 1 : 2
             let forced = words.contains { $0.hasPrefix("forced") || $0.hasPrefix("форс") } ? 1 : 0
             let rank = [forced, words.isEmpty ? 0 : 1, language, file.nested ? 1 : 0, order]
             if let current = best,
@@ -94,7 +101,7 @@ public enum SubtitleMatch {
 
     /// Ищет рядом с видео и в папке субтитров рядом с ним. Если к папке нет доступа
     /// (добавлен только один файл), список не читается и находится nil.
-    public static func find(for video: URL) -> URL? {
+    public static func find(for video: URL, language: String = "ru") -> URL? {
         let manager = FileManager.default
         let folder = video.deletingLastPathComponent()
         guard let names = try? manager.contentsOfDirectory(atPath: folder.path) else { return nil }
@@ -112,7 +119,7 @@ public enum SubtitleMatch {
                 urls.append(url)
             }
         }
-        return pick(video: video.lastPathComponent, files: files).map { urls[$0] }
+        return pick(video: video.lastPathComponent, files: files, language: language).map { urls[$0] }
     }
 
     private static func stem(_ name: String) -> String {

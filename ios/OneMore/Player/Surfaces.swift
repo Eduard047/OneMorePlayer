@@ -67,8 +67,8 @@ final class GestureSurfaceView: UIView {
         backgroundColor = .clear
         isAccessibilityElement = true
         accessibilityIdentifier = "player.surface"
-        accessibilityLabel = "Видео"
-        accessibilityHint = "Дважды коснитесь, чтобы показать или скрыть кнопки"
+        accessibilityLabel = String(localized: "Видео")
+        accessibilityHint = String(localized: "Дважды коснитесь, чтобы показать или скрыть кнопки")
     }
 
     @available(*, unavailable)

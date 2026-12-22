@@ -170,7 +170,7 @@ final class PlayerModel: ObservableObject {
         nowPlaying.start(self, step: settings.step)
         shake.onShake = { [weak self] in self?.extendSleepIfFading() }
         pip.onStop = { [weak self] in self?.pictureInPictureStopped() }
-        pip.onFailed = { [weak self] in self?.flash("Не получилось включить «картинку в картинке»", seconds: 3) }
+        pip.onFailed = { [weak self] in self?.flash(String(localized: "Не получилось включить «картинку в картинке»"), seconds: 3) }
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
@@ -263,7 +263,9 @@ final class PlayerModel: ObservableObject {
         silenceState = .off
         clipState = .idle
 
-        if let refusal = MediaSupport.refusal(fileName: new.name) {
+        if MediaSupport.refusal(fileName: new.name) != nil {
+            let ext = MediaSupport.fileExtension(new.name).uppercased()
+            let refusal = String(localized: "iPhone и iPad не открывают формат \(ext). Подойдут MP4, MOV и M4V.")
             engine.unload()
             showError(refusal)
             return
@@ -377,7 +379,7 @@ final class PlayerModel: ObservableObject {
         if settings.nightSound { applyNightSound() }
         if settings.skipSilence { startSilenceAnalysis() }
         updateNowPlaying()
-        hint("replay", "Не расслышали? Коснитесь экрана двумя пальцами")
+        hint("replay", String(localized: "Не расслышали? Коснитесь экрана двумя пальцами"))
     }
 
     private func playingChanged() {
@@ -659,7 +661,7 @@ final class PlayerModel: ObservableObject {
         locked = true
         mutatePanel { $0.hide() }
         showUnlock()
-        hint("lock", "Чтобы разблокировать, удерживайте замок")
+        hint("lock", String(localized: "Чтобы разблокировать, удерживайте замок"))
     }
 
     func showUnlock() {

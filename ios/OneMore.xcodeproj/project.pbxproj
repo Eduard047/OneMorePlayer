@@ -30,6 +30,8 @@
 		76C3E7B36CA9C61EDAA7944B /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0E2B7F3369E2E5D42EE3350 /* PlayerModel.swift */; };
 		82B4D3BF9376576534FD8DD3 /* SystemCaptionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BA91FBD5FC2D98F9131022 /* SystemCaptionStyle.swift */; };
 		88BE5E25A84583FE7080999E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F928EA7EDE45080270AFBE03 /* Assets.xcassets */; };
+		0A11C0000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0000000000000000001 /* InfoPlist.xcstrings */; };
+		0A11C0000000000000000004 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0A11C0000000000000000003 /* Localizable.xcstrings */; };
 		944B0C9721DF8264C6F85441 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33B8CDF2D974FF13DE8CB87F /* Haptics.swift */; };
 		956507FD50250AE8DE14814A /* PlayerModel+Features.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9BDAD513EE886F3B269225 /* PlayerModel+Features.swift */; };
 		980B8A02FFCBBFD180D570F7 /* Surfaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37170DB58DE6AB44D5637FEE /* Surfaces.swift */; };
@@ -115,6 +117,8 @@
 		F3A45FDB4D58B11EF3505F29 /* PlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		F4EC914BED298EEE99128AB7 /* PlayerEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerEngine.swift; sourceTree = "<group>"; };
 		F928EA7EDE45080270AFBE03 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0A11C0000000000000000001 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		0A11C0000000000000000003 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FCA8B79F153B9944E8BEC2F0 /* LibraryModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryModel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -253,6 +257,8 @@
 			isa = PBXGroup;
 			children = (
 				F928EA7EDE45080270AFBE03 /* Assets.xcassets */,
+				0A11C0000000000000000001 /* InfoPlist.xcstrings */,
+				0A11C0000000000000000003 /* Localizable.xcstrings */,
 				437D362A2146875F176555AA /* Info.plist */,
 				6AAF09C017BF629C83103CAB /* PrivacyInfo.xcprivacy */,
 			);
@@ -381,11 +387,12 @@
 			};
 			buildConfigurationList = 98D4535ACFCAE07DED4D98DE /* Build configuration list for PBXProject "OneMore" */;
 			compatibilityVersion = "Xcode 15.0";
-			developmentRegion = ru;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				ru,
 				en,
+				ru,
+				uk,
 				Base,
 			);
 			mainGroup = C12C4D66C01CDB65682F204E;
@@ -412,6 +419,8 @@
 			files = (
 				A44FE19AE5697DFC550AF74C /* sample.mp4 in Resources */,
 				88BE5E25A84583FE7080999E /* Assets.xcassets in Resources */,
+				0A11C0000000000000000002 /* InfoPlist.xcstrings in Resources */,
+				0A11C0000000000000000004 /* Localizable.xcstrings in Resources */,
 				CB16DE13F535791B2881BF6E /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -518,7 +527,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				EXCLUDED_SOURCE_FILE_NAMES = sample.mp4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OneMore/Resources/Info.plist;
@@ -527,7 +536,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -542,10 +551,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -559,6 +568,8 @@
 		32BB4103562D54540BEC26C8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -625,10 +636,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -642,6 +653,8 @@
 		38D9C6DCA9AEC1C54D0D44DD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -702,7 +715,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OneMore/Resources/Info.plist;
@@ -711,7 +724,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -727,10 +740,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -746,10 +759,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.2.4;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

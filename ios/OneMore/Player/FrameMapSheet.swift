@@ -101,6 +101,6 @@ private struct FrameCell: View {
         .task(id: time) {
             image = await provider?.image(at: time)
         }
-        .accessibilityLabel("Кадр \(TimeFormat.clock(time))" + (current ? ", сейчас" : ""))
+        .accessibilityLabel(String(localized: "Кадр \(TimeFormat.clock(time))") + (current ? String(localized: ", сейчас") : ""))
     }
 }

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>ru</string>
+	<string>en</string>
 	<key>CFBundleDisplayName</key>
 	<string>One More</string>
 	<key>CFBundleExecutable</key>
@@ -14,7 +14,9 @@
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
 	<array>
+		<string>en</string>
 		<string>ru</string>
+		<string>uk</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
@@ -57,16 +59,16 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Чтобы показать и воспроизвести ваши видео из «Фото». Видео остаются на устройстве.</string>
+	<string>To show and play your videos from Photos. The videos stay on your device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Чтобы сохранить в «Фото» кадр или вырезанный момент.</string>
+	<string>To save a frame or a clip to Photos.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Видео</string>
+			<string>Video</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -89,7 +91,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>org.matroska.mkv</string>
 			<key>UTTypeDescription</key>
-			<string>Видео Matroska</string>
+			<string>Matroska video</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.movie</string>
@@ -106,7 +108,7 @@
 			<key>UTTypeIdentifier</key>
 			<string>org.webmproject.webm</string>
 			<key>UTTypeDescription</key>
-			<string>Видео WebM</string>
+			<string>WebM video</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.movie</string>

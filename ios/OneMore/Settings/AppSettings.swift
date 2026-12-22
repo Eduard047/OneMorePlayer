@@ -56,3 +56,19 @@ final class AppSettings: ObservableObject {
         subtitleBackground = SubtitleBackground(rawValue: defaults.string(forKey: "subtitleBackground") ?? "") ?? .system
     }
 }
+
+/// Язык, на котором сейчас показаны тексты, и подходящий для него формат чисел и дат.
+/// Регион берётся из настроек телефона, только если совпадает язык: при немецком языке
+/// тексты английские, и числа тоже должны быть английскими.
+enum AppLanguage {
+    static let locale: Locale = {
+        let language = Bundle.main.preferredLocalizations.first ?? "en"
+        let current = Locale.current
+        return current.identifier.hasPrefix(language) ? current : Locale(identifier: language)
+    }()
+
+    /// Язык телефона, даже если приложение на него не переведено: немцу нужны немецкие субтитры.
+    static var subtitles: String {
+        Locale(identifier: Locale.preferredLanguages.first ?? "en").language.languageCode?.identifier ?? "en"
+    }
+}

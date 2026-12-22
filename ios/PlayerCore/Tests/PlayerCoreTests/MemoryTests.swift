@@ -264,6 +264,14 @@ final class FolderMemoryTests: XCTestCase {
 }
 
 final class SubtitleMatchTests: XCTestCase {
+    func testLanguageOfThePhoneComesFirst() {
+        let files = ["a.rus.srt", "a.eng.srt", "a.ukr.srt", "a.de.srt"].map { (name: $0, nested: false) }
+        XCTAssertEqual(SubtitleMatch.pick(video: "a.mp4", files: files), 0)
+        XCTAssertEqual(SubtitleMatch.pick(video: "a.mp4", files: files, language: "en"), 1)
+        XCTAssertEqual(SubtitleMatch.pick(video: "a.mp4", files: files, language: "uk"), 2)
+        XCTAssertEqual(SubtitleMatch.pick(video: "a.mp4", files: files, language: "de"), 3)
+    }
+
     private func pick(_ video: String, _ names: [String], nested: Set<String> = []) -> String? {
         let files = names.map { (name: $0, nested: nested.contains($0)) }
         return SubtitleMatch.pick(video: video, files: files).map { names[$0] }

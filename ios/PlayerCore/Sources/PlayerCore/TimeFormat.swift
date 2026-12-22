@@ -18,28 +18,48 @@ public enum TimeFormat {
 
     /// «+20 с» для серии касаний.
     public static func series(side: GestureSide, total: Int) -> String {
-        (side == .right ? "+" : "−") + "\(total) с"
+        series(side: side, total: total, locale: russian)
+    }
+
+    /// То же на языке `locale`: «с» для русского и украинского, «s» для остальных.
+    public static func series(side: GestureSide, total: Int, locale: Locale) -> String {
+        (side == .right ? "+" : "−") + "\(total) " + (cyrillic(locale) ? "с" : "s")
     }
 
     /// «1,25×», «2×».
     public static func speed(_ value: Double) -> String {
+        speed(value, locale: russian)
+    }
+
+    public static func speed(_ value: Double, locale: Locale) -> String {
         var text = String(format: "%.2f", value)
         while text.hasSuffix("0") { text.removeLast() }
         if text.hasSuffix(".") { text.removeLast() }
-        return text.replacingOccurrences(of: ".", with: ",") + "×"
+        return text.replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".") + "×"
     }
 
     public static func fileSize(_ bytes: Int64) -> String {
-        guard bytes > 0 else { return "" }
-        let value = Double(bytes)
-        if value >= 1_000_000_000 { return decimal(value / 1_000_000_000) + " ГБ" }
-        if value >= 1_000_000 { return decimal(value / 1_000_000) + " МБ" }
-        return "\(max(1, Int(value / 1000))) КБ"
+        fileSize(bytes, locale: russian)
     }
 
-    private static func decimal(_ v: Double) -> String {
+    public static func fileSize(_ bytes: Int64, locale: Locale) -> String {
+        guard bytes > 0 else { return "" }
+        let value = Double(bytes)
+        let units = cyrillic(locale) ? ["ГБ", "МБ", "КБ"] : ["GB", "MB", "KB"]
+        if value >= 1_000_000_000 { return decimal(value / 1_000_000_000, locale) + " " + units[0] }
+        if value >= 1_000_000 { return decimal(value / 1_000_000, locale) + " " + units[1] }
+        return "\(max(1, Int(value / 1000))) " + units[2]
+    }
+
+    private static let russian = Locale(identifier: "ru_RU")
+
+    private static func cyrillic(_ locale: Locale) -> Bool {
+        locale.identifier.hasPrefix("ru") || locale.identifier.hasPrefix("uk")
+    }
+
+    private static func decimal(_ v: Double, _ locale: Locale) -> String {
         if v >= 100 { return "\(Int(v.rounded()))" }
-        return String(format: "%.1f", v).replacingOccurrences(of: ".", with: ",")
+        return String(format: "%.1f", v).replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
     }
 
     private static func pad(_ v: Int) -> String {

@@ -153,7 +153,7 @@ final class AVPlayerEngine: PlayerEngine {
 
     private func fail() {
         wantsPlay = false
-        onEvent?(.failed("Не удалось открыть видео: файл повреждён или его кодек не поддерживается."))
+        onEvent?(.failed(String(localized: "Не удалось открыть видео: файл повреждён или его кодек не поддерживается.")))
     }
 
     /// Например, DTS: картинка идёт, а звука нет. Об этом надо сказать.
@@ -164,7 +164,7 @@ final class AVPlayerEngine: PlayerEngine {
                 if (try? await track.load(.isPlayable)) != false { return }
             }
             if current == generation {
-                onEvent?(.warning("iPhone не воспроизводит звук этого файла. Видео пойдёт без звука"))
+                onEvent?(.warning(String(localized: "iPhone не воспроизводит звук этого файла. Видео пойдёт без звука")))
             }
         }
     }
@@ -231,7 +231,7 @@ final class AVPlayerEngine: PlayerEngine {
         audioGroup = audio
         subtitleGroup = legible
         var list = TrackList()
-        let locale = Locale(identifier: "ru_RU")
+        let locale = AppLanguage.locale
         if let group = audioGroup {
             list.audio = group.options.enumerated().map {
                 TrackOption(id: $0.offset, name: $0.element.displayName(with: locale), language: $0.element.extendedLanguageTag)

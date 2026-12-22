@@ -27,7 +27,7 @@ struct SoundSheet: View {
                     }
                 }
                 Section("Субтитры") {
-                    choice("Выключены",
+                    choice(String(localized: "Выключены"),
                            selected: !model.externalSubtitlesOn && model.trackList.selectedSubtitle == nil) {
                         model.chooseEmbeddedSubtitles(nil)
                     }
@@ -38,7 +38,7 @@ struct SoundSheet: View {
                         }
                     }
                     if model.timeline != nil {
-                        choice("Из файла", selected: model.externalSubtitlesOn) {
+                        choice(String(localized: "Из файла"), selected: model.externalSubtitlesOn) {
                             model.chooseExternalSubtitles()
                         }
                     }
@@ -47,7 +47,7 @@ struct SoundSheet: View {
                 if let timeline = model.timeline, model.externalSubtitlesOn {
                     Section("Сдвиг субтитров из файла") {
                         HStack {
-                            Text(String(format: "%+.1f с", locale: Locale(identifier: "ru_RU"), timeline.offset)).monospacedDigit()
+                            Text("\(String(format: "%+.1f", locale: AppLanguage.locale, timeline.offset)) с").monospacedDigit()
                             Spacer()
                             Button("−0,1") { model.shiftSubtitles(by: -0.1) }
                                 .buttonStyle(CompactButtonStyle())
