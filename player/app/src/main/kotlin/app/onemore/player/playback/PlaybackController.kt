@@ -67,6 +67,7 @@ import app.onemore.player.engine.EngineError
 import app.onemore.player.engine.EngineTrack
 import app.onemore.player.engine.PlayerEngine
 import app.onemore.player.engine.TrackKind
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Something that happened once and deserves a short-lived notice. */
@@ -1246,7 +1247,7 @@ class PlaybackController(private val context: Context, private val graph: Graph)
             return
         }
         val text = tracks(TrackKind.TEXT).filter { it.supported }
-        val best = text.firstOrNull { it.language?.startsWith("ru") == true } ?: text.firstOrNull() ?: return
+        val best = text.firstOrNull { it.language?.startsWith(Locale.getDefault().language) == true } ?: text.firstOrNull() ?: return
         tempEmbedded = true
         engine.selectTrack(TrackKind.TEXT, best.id)
     }
@@ -1449,7 +1450,7 @@ class PlaybackController(private val context: Context, private val graph: Graph)
             val tree = folders.access(chosen, path)
             val file = tree?.let {
                 val files = folders.list(it, path)
-                val best = SubtitleMatch.pick(video.name, files.map { f -> f.name to f.inSubtitleFolder })
+                val best = SubtitleMatch.pick(video.name, files.map { f -> f.name to f.inSubtitleFolder }, Locale.getDefault().language)
                 best?.let { index -> SubtitleFiles.load(context, files[index].uri) }
             }
             graph.main.post {

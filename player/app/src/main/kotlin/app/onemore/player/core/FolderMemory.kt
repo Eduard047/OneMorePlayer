@@ -58,9 +58,15 @@ object FolderPaths {
 /** Which subtitle file belongs to a video. */
 object SubtitleMatch {
     private val extensions = listOf("srt", "vtt")
-    private val russian = setOf("ru", "rus", "russian", "рус", "русский", "русские")
-    private val known = russian + setOf(
-        "english", "англ", "английские", "forced", "full", "sdh", "cc", "hi", "sub", "subs", "dub",
+    /** How people mark a language in a file name. For any other language its code has to do. */
+    private val spellings = mapOf(
+        "ru" to setOf("ru", "rus", "russian", "рус", "русский", "русские"),
+        "en" to setOf("en", "eng", "english", "англ", "английские"),
+        "uk" to setOf("uk", "ukr", "ua", "ukrainian", "укр", "українська", "українські", "украинские"),
+    )
+    private val names = spellings.values.flatten().toSet()
+    private val known = names + setOf(
+        "forced", "full", "sdh", "cc", "hi", "sub", "subs", "dub",
         "форс", "форсированные", "полные",
     )
 
@@ -92,8 +98,10 @@ object SubtitleMatch {
     /**
      * Index of the best file for [video] among [files] (name, whether it lies in a subtitle
      * folder), or null. The name must be the video's, optionally followed by a language mark.
+     * Subtitles in [language], a two-letter code, come first.
      */
-    fun pick(video: String, files: List<Pair<String, Boolean>>): Int? {
+    fun pick(video: String, files: List<Pair<String, Boolean>>, language: String = "ru"): Int? {
+        val preferred = spellings[language] ?: setOf(language)
         val base = fold(video.substringBeforeLast('.', video))
         if (base.isEmpty()) return null
         val ranked = files.mapIndexedNotNull { index, (name, nested) ->
@@ -102,15 +110,15 @@ object SubtitleMatch {
             val stem = fold(name.substringBeforeLast('.'))
             if (!stem.startsWith(base)) return@mapIndexedNotNull null
             val marks = marks(name.substringBeforeLast('.').substring(base.length)) ?: return@mapIndexedNotNull null
-            val language = when {
-                marks.any { it in russian } -> 0
+            val order = when {
+                marks.any { it in preferred } -> 0
                 marks.isEmpty() -> 1
                 else -> 2
             }
             val forced = if (marks.any { it.startsWith("forced") || it.startsWith("форс") }) 1 else 0
             Ranked(
                 index,
-                listOf(forced, if (marks.isEmpty()) 0 else 1, language, if (nested) 1 else 0, extensions.indexOf(extension)),
+                listOf(forced, if (marks.isEmpty()) 0 else 1, order, if (nested) 1 else 0, extensions.indexOf(extension)),
                 name,
             )
         }
@@ -132,7 +140,7 @@ object SubtitleMatch {
         var afterLanguage = false
         for ((index, word) in words.withIndex()) {
             if (romanNumber.matches(written[index])) return null
-            val language = word in languages || word in russian
+            val language = word in languages || word in names
             if (!language && word !in known && !(afterLanguage && word in regions)) return null
             afterLanguage = language
         }

@@ -172,4 +172,10 @@ class HealthAndFolderTest {
         zoom.setGeometry(2000f, 1000f, 16f / 9)
         assertEquals(2.5f, zoom.scale, 0.001f)
     }
+
+    @Test
+    fun subtitlesInTheLanguageOfThePhoneComeFirst() {
+        val files = listOf("a.rus.srt", "a.eng.srt", "a.ukr.srt", "a.de.srt").map { it to false }
+        assertEquals(listOf(0, 1, 2, 3), listOf("ru", "en", "uk", "de").map { SubtitleMatch.pick("a.mp4", files, it) })
+    }
 }
