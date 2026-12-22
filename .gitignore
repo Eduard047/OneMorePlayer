@@ -1,0 +1,31 @@
+# Signing keys and secrets
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+*.pass
+keystore.properties
+.env
+.env.*
+
+# Builds
+build/
+releases/
+*.apk
+*.aab
+*.ipa
+.gradle/
+.kotlin/
+local.properties
+.idea/
+*.iml
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcresult
+player/app/fit_*.txt
+
+# System
+.DS_Store

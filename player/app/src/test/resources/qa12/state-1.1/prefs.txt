@@ -1,0 +1,3 @@
+seek_step	Integer	30
+background	Boolean	true
+intro_auto	Boolean	true

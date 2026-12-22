@@ -1,0 +1,209 @@
+import SwiftUI
+import PlayerCore
+
+/// «Ещё»: скорость, сон, ночной звук, отметки, что делать в конце и «Дополнительно».
+@MainActor
+struct MoreSheet: View {
+    @ObservedObject var model: PlayerModel
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var pip: PictureInPicture
+    @State private var showExtra = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                speed
+                sleep
+                Section {
+                    Toggle("Ночной звук", isOn: Binding(get: { settings.nightSound },
+                                                        set: { _ in model.toggleNightSound() }))
+                }
+                marks
+                Section("В конце") {
+                    Picker("В конце", selection: $settings.endAction) {
+                        Text("Дальше").tag(EndAction.next)
+                        Text("Повтор").tag(EndAction.repeatOne)
+                        Text("Стоп").tag(EndAction.stop)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                extra
+            }
+            .navigationTitle("Ещё")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Готово") { model.sheet = nil }
+                        .accessibilityIdentifier("more.done")
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { SheetFlash(text: model.flashText) }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var speed: some View {
+        Section("Скорость") {
+            HStack {
+                Text(TimeFormat.speed(model.baseSpeed)).font(.title3.monospacedDigit())
+                Spacer()
+                Button("−") { model.setSpeed(model.baseSpeed - SpeedRules.step) }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Медленнее")
+                Button("+") { model.setSpeed(model.baseSpeed + SpeedRules.step) }
+                    .buttonStyle(.bordered)
+                    .accessibilityLabel("Быстрее")
+            }
+            HStack {
+                ForEach(SpeedRules.presets, id: \.self) { value in
+                    Button(TimeFormat.speed(value)) { model.setSpeed(value) }
+                        .buttonStyle(.borderless)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+            }
+        }
+    }
+
+    private var sleep: some View {
+        Section("Таймер сна") {
+            Picker("Выключить", selection: Binding(get: { model.sleep.mode }, set: { model.setSleep($0) })) {
+                Text("Не выключать").tag(SleepTimer.Mode.off)
+                ForEach(SleepTimer.choices, id: \.self) { minutes in
+                    Text("Через \(minutes) мин").tag(SleepTimer.Mode.minutes(minutes))
+                }
+                Text("В конце видео").tag(SleepTimer.Mode.endOfVideo)
+            }
+            if let remaining = model.sleepRemaining {
+                Text("Осталось \(TimeFormat.clock(remaining))").foregroundColor(.secondary).monospacedDigit()
+            }
+        }
+    }
+
+    private var marks: some View {
+        Section {
+            HStack {
+                Button(model.abLoop.a.map { "A: \(TimeFormat.clock($0))" } ?? "Отметить A") { model.setPointA() }
+                    .buttonStyle(.bordered)
+                Button(model.abLoop.b.map { "B: \(TimeFormat.clock($0))" } ?? "Отметить B") { model.setPointB() }
+                    .buttonStyle(.bordered)
+                    .disabled(model.abLoop.a == nil)
+                Spacer()
+                if model.abLoop.a != nil {
+                    Button("Убрать") { model.clearPoints() }.buttonStyle(.borderless)
+                }
+            }
+            // Пока фрагмент вырезается, точки не трогают: иначе поздний ответ покажется за новые.
+            .disabled(model.clipState == .working)
+            if model.abLoop.isComplete { clip }
+            Button("Добавить закладку") { model.addBookmark() }
+            ForEach(model.bookmarks, id: \.self) { mark in
+                Button("Закладка \(TimeFormat.clock(mark))") {
+                    model.userTouched()
+                    model.sheet = nil
+                    model.userSeek(to: mark)
+                }
+            }
+            .onDelete { model.removeBookmarks(at: $0) }
+            if let folder = model.folderKey, folder != VideoItem.photosFolderKey {
+                Button("Заставка начинается здесь") { model.markIntroStart() }
+                Button("Заставка кончается здесь") { model.markIntroEnd() }
+                if let intro = model.intro {
+                    HStack {
+                        Text("Заставка \(TimeFormat.clock(intro.start))–\(TimeFormat.clock(intro.end))")
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Button("Убрать заставку", role: .destructive) { model.removeIntro() }
+                            .buttonStyle(.borderless)
+                    }
+                }
+            }
+        } header: {
+            Text("Отметки")
+        } footer: {
+            Text("A и B повторяют отрезок, его же можно вырезать. Закладку удаляют смахиванием.")
+        }
+    }
+
+    @ViewBuilder
+    private var clip: some View {
+        switch model.clipState {
+        case .idle:
+            Button("Вырезать момент") { model.exportClip() }
+        case .working:
+            HStack {
+                ProgressView()
+                Text("Вырезаю…")
+            }
+        case .done(let url):
+            Text("Готово. Качество не теряется, начало может чуть сдвинуться.")
+                .foregroundColor(.secondary)
+            Button("Сохранить в «Фото»") { model.saveClip(url) }
+            ShareLink("Поделиться", item: url)
+        case .failed(let message):
+            Text(message).foregroundColor(.red)
+            Button("Попробовать ещё раз") { model.exportClip() }
+        }
+    }
+
+    private var extra: some View {
+        Section {
+            Button {
+                showExtra.toggle()
+            } label: {
+                HStack {
+                    Text("Дополнительно")
+                    Spacer()
+                    Image(systemName: showExtra ? "chevron.up" : "chevron.down")
+                }
+            }
+            .accessibilityIdentifier("more.extra")
+            if showExtra {
+                if Orientation.canLock {
+                    Button("Повернуть экран") { model.rotate() }
+                        .accessibilityIdentifier("more.rotate")
+                }
+                Button("Сохранить кадр в «Фото»") { model.snapshot() }
+                HStack {
+                    Text("По кадрам")
+                    Spacer()
+                    Button("Назад") { model.stepFrame(-1) }.buttonStyle(.bordered)
+                    Button("Вперёд") { model.stepFrame(1) }.buttonStyle(.bordered)
+                }
+                Toggle("Пропускать тишину", isOn: Binding(get: { settings.skipSilence },
+                                                   set: { _ in model.toggleSkipSilence() }))
+                if settings.skipSilence { silenceStatus }
+                if model.timeline != nil {
+                    Button("Поиск по репликам") {
+                        model.userTouched()
+                        model.sheet = .lineSearch
+                    }
+                }
+                if pip.isPossible {
+                    Button("Картинка в картинке") {
+                        model.sheet = nil
+                        pip.start()
+                    }
+                }
+                Toggle("Играть в фоне", isOn: Binding(get: { settings.background }, set: {
+                    settings.background = $0
+                    model.engine.setBackgroundPlayback($0)
+                }))
+                NavigationLink("Настройки") {
+                    SettingsForm(settings: settings)
+                }
+            }
+        }
+    }
+
+    private var silenceStatus: some View {
+        Group {
+            switch model.silenceState {
+            case .analyzing: Text("Ищу тихие места…")
+            case .ready: Text("Пропущено тишины: \(TimeFormat.clock(model.skippedSeconds))")
+            case .failed: Text("Звук этого видео разобрать не получилось")
+            case .off: Text("Включится для этого видео")
+            }
+        }
+        .foregroundColor(.secondary)
+    }
+}
