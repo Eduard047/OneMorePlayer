@@ -21,6 +21,7 @@ import app.onemore.player.engine.TrackKind
 import app.onemore.player.playback.PlaybackController
 import app.onemore.player.ui.common.MATCH
 import app.onemore.player.ui.common.PanelHost
+import app.onemore.player.ui.common.LabelledRow
 import app.onemore.player.ui.common.Sheet
 import app.onemore.player.ui.common.WRAP
 import app.onemore.player.ui.common.accent
@@ -77,7 +78,7 @@ class PlayerMenus(private val host: Host) {
         item(text(R.string.speed), R.drawable.ic_speed, formatSpeed(playback.baseSpeed)) { speed() }
         item(text(R.string.sleep_timer), R.drawable.ic_timer, sleepValue()) { sleep() }
         if (playback.nightSoundAvailable) {
-            item(text(R.string.night_sound), R.drawable.ic_night, checked = playback.nightSound) {
+            toggle(text(R.string.night_sound), R.drawable.ic_night, on = playback.nightSound) {
                 val on = !playback.nightSound
                 if (!playback.setNightSound(on)) {
                     host.notice(text(R.string.night_unsupported))
@@ -110,12 +111,12 @@ class PlayerMenus(private val host: Host) {
             host.startFrameStep()
         }
         val saved = playback.engine.skippedSilenceMs
-        item(
+        toggle(
             text(R.string.skip_silence),
             R.drawable.ic_silence,
+            on = playback.engine.skipSilence,
             // Only what the audio processor really removed; nothing is estimated.
-            if (saved >= 1000) text(R.string.skipped_total, formatTime(saved)) else null,
-            checked = playback.engine.skipSilence,
+            value = if (saved >= 1000) text(R.string.skipped_total, formatTime(saved)) else null,
         ) {
             val on = !playback.engine.skipSilence
             playback.setSkipSilence(on)
@@ -136,7 +137,7 @@ class PlayerMenus(private val host: Host) {
                 host.enterPip()
             }
         }
-        item(text(R.string.background_play), R.drawable.ic_headphones, checked = settings.background) {
+        toggle(text(R.string.background_play), R.drawable.ic_headphones, on = settings.background) {
             settings.background = !settings.background
             playback.onBackgroundSettingChanged()
             if (settings.background) host.backgroundEnabled()
@@ -365,7 +366,7 @@ class PlayerMenus(private val host: Host) {
                 plus = { resize(0.1f); refresh() },
             ),
         )
-        item(text(R.string.subtitle_background), checked = host.subtitleBoxed) {
+        toggle(text(R.string.subtitle_background), on = host.subtitleBoxed) {
             settings.subtitleBackground = !host.subtitleBoxed
             host.subtitleStyleChanged()
             refresh()
@@ -394,9 +395,8 @@ class PlayerMenus(private val host: Host) {
         less.isEnabled = canLessen
         less.alpha = if (canLessen) 1f else 0.4f
         val more = stepButton("+", moreDescription, plus)
-        val line = context.row(name, less, number, more)
+        val line = LabelledRow(context, name, context.row(less, number, more))
         line.setPadding(context.dp(20), context.dp(4), context.dp(12), context.dp(4))
-        name.layoutParams = linear(0, WRAP, 1f)
         return line
     }
 

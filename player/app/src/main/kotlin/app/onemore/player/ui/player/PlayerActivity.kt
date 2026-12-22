@@ -626,6 +626,7 @@ class PlayerActivity :
 
     private fun renderError() {
         val error = playback.error
+        if (screen.controls.setFailed(error != null)) placeBottom()
         if (error == null || bare) {
             screen.error.visibility = View.GONE
             return

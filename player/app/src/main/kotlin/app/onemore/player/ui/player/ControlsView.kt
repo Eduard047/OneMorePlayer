@@ -65,10 +65,13 @@ class ControlsView(context: Context, private val actions: Actions) : FrameLayout
     private val center: LinearLayout
     private val bottom: LinearLayout
     private var playing: Boolean? = null
+    private val tracksButton: ImageButton
+    private var failed = false
 
     init {
         val back = context.iconButton(R.drawable.ic_back, R.string.back) { actions.back() }
         val tracks = context.iconButton(R.drawable.ic_subtitles, R.string.audio_and_subtitles) { actions.tracks() }
+        tracksButton = tracks
         val more = context.iconButton(R.drawable.ic_more, R.string.more) { actions.more() }
         top = context.row(back, title, tracks, more)
         title.layoutParams = linear(0, WRAP, 1f).margins(left = dp(8), right = dp(8))
@@ -140,7 +143,22 @@ class ControlsView(context: Context, private val actions: Actions) : FrameLayout
     }
 
     /** Height of the bottom panel, so subtitles and notices can stay above it. */
-    val bottomHeight: Int get() = bottom.height
+    val bottomHeight: Int get() = if (bottom.visibility == VISIBLE) bottom.height else 0
+
+    /**
+     * A file that cannot be played leaves only back, the name and the menu. Returns whether
+     * anything changed.
+     */
+    fun setFailed(failed: Boolean): Boolean {
+        if (this.failed == failed) return false
+        this.failed = failed
+        val visibility = if (failed) GONE else VISIBLE
+        bottom.visibility = visibility
+        center.visibility = visibility
+        tracksButton.visibility = visibility
+        if (failed) seekBar.cancel()
+        return true
+    }
 
     fun render(playing: Boolean, hasNext: Boolean) {
         if (this.playing != playing) {

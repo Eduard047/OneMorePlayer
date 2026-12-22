@@ -221,6 +221,7 @@ class LockOverlay(context: Context, private val onUnlock: () -> Unit) : FrameLay
     private val button = context.row(gravity = Gravity.CENTER)
     private val hint = context.label(context.getString(R.string.unlock_hold), 13f)
     private val box: LinearLayout
+    private val stack: LinearLayout
     private val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal)
     private val hide = Runnable { showBox(false) }
     private val unlock = Runnable { onUnlock() }
@@ -238,24 +239,33 @@ class LockOverlay(context: Context, private val onUnlock: () -> Unit) : FrameLay
         icon.setImageResource(R.drawable.ic_unlock)
         icon.imageTintList = ColorStateList.valueOf(Color.WHITE)
         button.addView(icon, linear(dp(28), dp(28)))
-        button.background = ripple(rounded(0xCC222222.toInt(), dp(36)), dp(36))
+        button.background = ripple(rounded(BACKING, dp(36)), dp(36))
         button.contentDescription = context.getString(R.string.unlock)
         button.isClickable = true
         button.isFocusable = true
         progress.max = 100
         progress.progressTintList = ColorStateList.valueOf(context.accent)
         hint.gravity = Gravity.CENTER
+        // Bright video would swallow thin white text.
+        hint.background = rounded(BACKING, dp(12))
+        hint.setPadding(dp(12), dp(6), dp(12), dp(6))
         box = context.column(button, progress, hint)
         box.gravity = Gravity.CENTER_HORIZONTAL
         button.layoutParams = linear(dp(72), dp(72))
         progress.layoutParams = linear(dp(72), WRAP).margins(top = dp(4))
         hint.layoutParams = linear(WRAP, WRAP).margins(top = dp(4))
-        addView(box, frame(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).margins(bottom = dp(48)))
         time.gravity = Gravity.CENTER
         time.setShadowLayer(dp(3).toFloat(), 0f, 0f, Color.BLACK)
         time.layoutParams = linear(MATCH, WRAP)
         bar.layoutParams = linear(MATCH, dp(2)).margins(top = dp(4))
-        addView(timeline, frame(MATCH, WRAP, Gravity.BOTTOM).margins(left = dp(24), right = dp(24), bottom = dp(8)))
+        timeline.background = rounded(BACKING, dp(12))
+        timeline.setPadding(dp(12), dp(6), dp(12), dp(8))
+        // One column, so that a large font cannot push the time under the button's hint.
+        stack = context.column(box, timeline)
+        stack.gravity = Gravity.CENTER_HORIZONTAL
+        box.layoutParams = linear(WRAP, WRAP)
+        timeline.layoutParams = linear(MATCH, WRAP).margins(left = dp(24), top = dp(8), right = dp(24))
+        addView(stack, frame(MATCH, WRAP, Gravity.BOTTOM).margins(bottom = dp(8)))
         showBox(false)
         button.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -311,9 +321,8 @@ class LockOverlay(context: Context, private val onUnlock: () -> Unit) : FrameLay
     }
 
     fun setBottomInset(inset: Int) {
-        (box.layoutParams as LayoutParams).bottomMargin = inset + dp(40)
-        (timeline.layoutParams as LayoutParams).bottomMargin = inset + dp(8)
-        box.requestLayout()
+        (stack.layoutParams as LayoutParams).bottomMargin = inset + dp(8)
+        stack.requestLayout()
     }
 
     fun reset() {
@@ -326,6 +335,7 @@ class LockOverlay(context: Context, private val onUnlock: () -> Unit) : FrameLay
 
     private companion object {
         const val HOLD_MS = 800L
+        const val BACKING = 0xCC222222.toInt()
     }
 }
 
