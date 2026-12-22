@@ -14,9 +14,12 @@ struct PlayerView: View {
         ZStack {
             InputArea(model: model)
             if model.url == nil { empty }
-            if model.panel.isVisible && model.url != nil { ControlsView(model: model) }
-            badges
+            if model.panel.isVisible && model.url != nil && model.tutorial == nil { ControlsView(model: model) }
             cards
+            if let tutorial = model.tutorial { TutorialView(model: model, tutorial: tutorial) }
+            // Ответ на клавишу виден и во время обучения.
+            badges
+            if model.helpShown { HelpView(model: model) }
         }
         .foregroundColor(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -25,21 +28,7 @@ struct PlayerView: View {
         .onContinuousHover { phase in
             if case .active = phase { model.showPanel() }
         }
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            guard let provider = providers.first else { return false }
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                if let url { DispatchQueue.main.async { model.open(url) } }
-            }
-            return true
-        }
-        .sheet(isPresented: $model.helpShown) {
-            // Заглушка: список клавиш и обучение будут на этапе 3.
-            VStack(spacing: 16) {
-                Text(L("key.help")).font(.title2.bold())
-                Button(L("panel.close")) { model.helpShown = false }.keyboardShortcut(.cancelAction)
-            }
-            .frame(width: 360, height: 200)
-        }
+        .onDrop(of: [.fileURL], isTargeted: nil) { model.drop($0) }
     }
 
     private var empty: some View {
@@ -78,39 +67,64 @@ struct PlayerView: View {
         }
     }
 
+    /// Карточки по центру и не шире своего содержимого.
     @ViewBuilder
     private var cards: some View {
         if let error = model.errorText {
-            VStack(spacing: 12) {
-                Text(error).multilineTextAlignment(.center).lineLimit(4)
-                if model.hasNext {
-                    Button(L("key.nextVideo")) { model.playNext() }.help(KeyMap.tooltip(.nextVideo))
+            Hug(maxWidth: 380) {
+                VStack(spacing: 12) {
+                    Text(error).multilineTextAlignment(.center).lineLimit(4)
+                    if model.hasNext {
+                        Button(L("key.nextVideo")) { model.playNext() }
+                            .buttonStyle(AccentButton())
+                            .help(KeyMap.tooltip(.nextVideo))
+                    }
                 }
+                .padding(20)
             }
-            .padding(20)
-            .frame(maxWidth: 420)
             .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.12)))
+            .padding()
         }
-        if let card = model.nextCard {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("card.title")).font(.title2.bold())
-                Text(card.url.lastPathComponent).lineLimit(2)
-                if let seconds = card.secondsLeft {
-                    Text(L("card.in", seconds)).foregroundColor(.secondary).monospacedDigit()
+        if let card = model.nextCard, model.tutorial == nil {
+            Hug(maxWidth: 380) {
+                VStack(spacing: 8) {
+                    Text(L("card.title")).font(.title2.bold())
+                    Text(card.url.lastPathComponent).lineLimit(2).multilineTextAlignment(.center)
+                    if let seconds = card.secondsLeft {
+                        Text(L("card.in", seconds)).foregroundColor(.secondary).monospacedDigit()
+                    }
+                    HStack(spacing: 18) {
+                        Button(L("card.cancel")) { model.nextCard = nil }
+                            .buttonStyle(.plain)
+                            .help(KeyMap.tooltip(.exitFullScreen))
+                        Button(L("card.play")) { model.playNext() }
+                            .buttonStyle(AccentButton())
+                            .help(KeyMap.tooltip(.playPause))
+                    }
+                    .padding(.top, 4)
                 }
-                HStack(spacing: 24) {
-                    Button(L("card.cancel")) { model.nextCard = nil }.help(KeyMap.tooltip(.exitFullScreen))
-                    Button(L("card.play")) { model.playNext() }
-                        .foregroundColor(Theme.accent).font(.body.bold())
-                        .help(KeyMap.tooltip(.playPause))
-                }
-                .buttonStyle(.plain)
+                .padding(.horizontal, 28).padding(.vertical, 18)
             }
-            .padding(16)
-            .frame(maxWidth: 360, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 16).fill(Color.black.opacity(0.9)))
             .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
         }
+    }
+}
+
+/// frame(maxWidth:) растягивает карточку до предела; эта обёртка берёт ширину по содержимому.
+struct Hug: Layout {
+    let maxWidth: CGFloat
+
+    private func fit(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: min(proposal.width ?? maxWidth, maxWidth), height: proposal.height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(fit(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
     }
 }

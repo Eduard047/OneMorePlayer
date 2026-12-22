@@ -26,6 +26,17 @@ final class PlayerModel: ObservableObject {
     @Published private(set) var queue: [URL] = []
     @Published var nextCard: NextCard?
     @Published var helpShown = false
+    @Published var soundShown = false { didSet { if soundShown != oldValue { soundShown ? holdPanel() : releasePanel() } } }
+    @Published private(set) var tutorial: Tutorial?
+    @Published var hover: Double?
+    @Published private(set) var subtitleShift = 0.0
+    @Published private(set) var subtitleScale = 1.0
+    var onOpenSubtitles: (() -> Void)?
+    /// Самопроверка показывает обучение только по просьбе и не трогает настоящие настройки.
+    var showsTutorial = true
+    var notesRecent = true
+    let defaults: UserDefaults
+    private var cues: [SubtitleCue] = []
 
     private(set) var videoSize = CGSize.zero
     var onVideoSize: ((CGSize) -> Void)?
@@ -56,12 +67,15 @@ final class PlayerModel: ObservableObject {
     var hasPrevious: Bool { queueInfo.previous != nil }
     var hasNext: Bool { queueInfo.next != nil }
 
-    init(engine: MPVEngine, store: WatchStore) {
+    init(engine: MPVEngine, store: WatchStore, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         self.engine = engine
         self.store = store
-        let saved = UserDefaults.standard.object(forKey: "volume") as? Double
+        let saved = defaults.object(forKey: "volume") as? Double
         volume = saved ?? 1
         engine.volume = volume
+        subtitleScale = defaults.object(forKey: "subtitleScale") as? Double ?? 1
+        engine.setSubtitle(scale: subtitleScale, shift: 0)
         engine.onEvent = { [weak self] event in self?.handle(event) }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -89,6 +103,9 @@ final class PlayerModel: ObservableObject {
         replay = nil
         replayEnabledSubtitle = false
         timeline = nil
+        cues = []
+        hover = nil
+        soundShown = false
         tracks = TrackList()
         series.reset()
         position = 0
@@ -97,7 +114,7 @@ final class PlayerModel: ObservableObject {
         resumeGate = ResumeGate()
         // Прежнее видео не должно звучать, пока грузится новое.
         engine.pause()
-        NSDocumentController.shared.noteNewRecentDocumentURL(file)
+        if notesRecent { NSDocumentController.shared.noteNewRecentDocumentURL(file) }
         let current = generation
         Task {
             let content = await Task.detached { ContentKey.read(file) }.value
@@ -147,6 +164,8 @@ final class PlayerModel: ObservableObject {
         baseSpeed = memory.speed.map(SpeedRules.snap) ?? 1
         engine.speed = baseSpeed
         engine.volume = volume
+        subtitleShift = memory.subtitleShift ?? 0
+        engine.setSubtitle(scale: subtitleScale, shift: subtitleShift)
         let saved = store.state(url.path).position
         if let resume = ResumeRules.resumePosition(saved: saved, duration: d) {
             resumeGate = ResumeGate(target: resume)
@@ -159,6 +178,7 @@ final class PlayerModel: ObservableObject {
         engine.play()
         showPanel()
         loadTracks(memory)
+        if showsTutorial && !defaults.bool(forKey: "tutorialDone") && tutorial == nil { startTutorial() }
         onChange?()
     }
 
@@ -170,12 +190,13 @@ final class PlayerModel: ObservableObject {
             guard current == generation else { return }
             // Файл субтитров рядом (в том числе в папке Subs): для показа и для «Что он сказал?».
             let found = await Task.detached { () -> (URL, [SubtitleCue])? in
-                guard let file = SubtitleMatch.find(for: url), let data = try? Data(contentsOf: file) else { return nil }
+                guard let file = SubtitleMatch.find(for: url, language: systemLanguage), let data = try? Data(contentsOf: file) else { return nil }
                 return (file, SubtitleParser.parse(data))
             }.value
             guard current == generation else { return }
-            if let (file, cues) = found {
-                timeline = SubtitleTimeline(cues: cues)
+            if let (file, found) = found {
+                cues = found
+                timeline = SubtitleTimeline(cues: found, offset: subtitleShift)
                 if list.subtitles.isEmpty { engine.addSubtitle(file); list = await engine.tracks() }
             }
             guard current == generation else { return }
@@ -334,7 +355,7 @@ final class PlayerModel: ObservableObject {
         userTouched()
         volume = (min(max(value, 0), 2) * 100).rounded() / 100
         engine.volume = volume
-        UserDefaults.standard.set(volume, forKey: "volume")
+        defaults.set(volume, forKey: "volume")
         if muted { toggleMute() }
         flash(L("flash.volume", Int((volume * 100).rounded())))
     }
@@ -352,7 +373,7 @@ final class PlayerModel: ObservableObject {
         baseSpeed = SpeedRules.snap(value)
         engine.speed = baseSpeed
         remember { $0.speed = baseSpeed }
-        flash(L("flash.speed", TimeFormat.speed(baseSpeed)))
+        flash(L("flash.speed", TimeFormat.speed(baseSpeed, locale: appLocale)))
         onChange?()
     }
 
@@ -399,6 +420,75 @@ final class PlayerModel: ObservableObject {
         guard !tracks.audio.isEmpty else { return }
         let at = tracks.audio.firstIndex { $0.id == tracks.selectedAudio } ?? -1
         selectAudio(tracks.audio[(at + 1) % tracks.audio.count].id)
+    }
+
+    // MARK: субтитры из файла, сдвиг, размер
+
+    func addSubtitles(_ file: URL) {
+        guard ready else { return }
+        userTouched()
+        let current = generation
+        engine.addSubtitle(file)
+        Task {
+            let parsed = await Task.detached { (try? Data(contentsOf: file)).map { SubtitleParser.parse($0) } ?? [] }.value
+            let list = await engine.tracks()
+            guard current == generation else { return }
+            cues = parsed
+            timeline = parsed.isEmpty ? nil : SubtitleTimeline(cues: parsed, offset: subtitleShift)
+            replayEnabledSubtitle = false
+            tracks = list
+        }
+    }
+
+    func shiftSubtitles(_ delta: Double) {
+        subtitleShift = (min(max(subtitleShift + delta, -30), 30) * 10).rounded() / 10
+        engine.setSubtitle(scale: subtitleScale, shift: subtitleShift)
+        if !cues.isEmpty { timeline = SubtitleTimeline(cues: cues, offset: subtitleShift) }
+        remember { $0.subtitleShift = subtitleShift }
+    }
+
+    func scaleSubtitles(_ delta: Double) {
+        subtitleScale = (min(max(subtitleScale + delta, 0.5), 2) * 10).rounded() / 10
+        engine.setSubtitle(scale: subtitleScale, shift: subtitleShift)
+        defaults.set(subtitleScale, forKey: "subtitleScale")
+    }
+
+    // MARK: обучение и открытие перетаскиванием
+
+    func startTutorial() {
+        helpShown = false
+        soundShown = false
+        if tutorial == nil { holdPanel() }
+        tutorial = Tutorial()
+        showPanel()
+    }
+
+    func endTutorial() {
+        guard tutorial != nil else { return }
+        tutorial = nil
+        defaults.set(true, forKey: "tutorialDone")
+        releasePanel()
+    }
+
+    /// Нажатие клавиши (не мышь и не меню): только оно двигает обучение.
+    func keyPressed(_ action: PlayerAction, isRepeat: Bool) {
+        if action == .exitFullScreen && tutorial != nil && !helpShown {
+            // На последней карточке Esc заодно выходит из полного экрана: об этом там и написано.
+            let done = tutorial?.isDone == true
+            endTutorial()
+            if done { _ = onExitFullScreen?() }
+            return
+        }
+        if !isRepeat { tutorial?.pressed(action) }
+        perform(action)
+    }
+
+    func drop(_ providers: [NSItemProvider]) -> Bool {
+        guard let provider = providers.first(where: { $0.canLoadObject(ofClass: URL.self) }) else { return false }
+        _ = provider.loadObject(ofClass: URL.self) { [weak self] url, _ in
+            if let url { DispatchQueue.main.async { self?.open(url) } }
+        }
+        return true
     }
 
     // MARK: «Что он сказал?»
@@ -455,7 +545,9 @@ final class PlayerModel: ObservableObject {
         case .mute: toggleMute()
         case .fullScreen: onToggleFullScreen?()
         case .exitFullScreen:
-            if nextCard != nil { nextCard = nil } else { _ = onExitFullScreen?() }
+            if helpShown { helpShown = false }
+            else if nextCard != nil { nextCard = nil }
+            else { _ = onExitFullScreen?() }
         case .onTop: onToggleOnTop?()
         case .slower: changeSpeed(Self.speeds.last { $0 < baseSpeed - 0.001 } ?? 0.25)
         case .faster: changeSpeed(Self.speeds.first { $0 > baseSpeed + 0.001 } ?? 4)

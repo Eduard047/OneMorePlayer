@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let parts = pair.split(separator: "=", maxSplits: 1).map(String.init)
             return parts.count == 2 ? (parts[0], parts[1]) : nil
         }
+        if SeekTest.runIfAsked(arguments, extra: extra) { return }
         if arguments.contains("--mute") { extra.append(("mute", "yes")) }
         let selftest = arguments.first == "--selftest"
         if selftest {
@@ -34,17 +35,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 #endif
         guard let engine = MPVEngine(extra: extra) else { NSApp.terminate(nil); return }
-        let model = PlayerModel(engine: engine, store: WatchStore(url: storeURL))
-        let controller = PlayerWindowController(model: model)
+        var defaults = UserDefaults.standard
+        var remembersFrame = true
+#if DEBUG
+        if selftest {
+            defaults = SelfTest.defaults()
+            remembersFrame = false
+        }
+#endif
+        let model = PlayerModel(engine: engine, store: WatchStore(url: storeURL), defaults: defaults)
+        let controller = PlayerWindowController(model: model, remembersFrame: remembersFrame)
         self.model = model
         self.controller = controller
         nowPlaying = NowPlaying(model: model)
         model.onOpen = { [weak self] in self?.chooseFile() }
-        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)))
+        model.onOpenSubtitles = { [weak self] in self?.chooseSubtitles() }
+        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial))
         let file = arguments.first { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0) }
 #if DEBUG
         if selftest {
-            SelfTest(model: model, controller: controller, path: file?.path ?? "").start()
+            SelfTest(model: model, controller: controller, path: file?.path ?? "", showTutorial: arguments.contains("--tutorial")).start()
             return
         }
 #endif
@@ -65,11 +75,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model?.perform(action)
     }
 
-    private func chooseFile() {
+    @objc private func showTutorial() {
+        guard model?.url != nil else { return }
+        model?.startTutorial()
+    }
+
+    private(set) var openPanel: NSOpenPanel?
+
+    /// Не runModal: пока открыт диалог, видео и таймеры живут дальше.
+    private func pick(_ extensions: [String], done: @escaping (URL) -> Void) {
+        guard openPanel == nil else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = VideoFiles.extensions.compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
         panel.allowsMultipleSelection = false
-        if panel.runModal() == .OK, let url = panel.url { model?.open(url) }
+        openPanel = panel
+        panel.begin { [weak self] response in
+            self?.openPanel = nil
+            if response == .OK, let url = panel.url { done(url) }
+        }
+    }
+
+    private func chooseFile() {
+        pick(Array(VideoFiles.extensions)) { [weak self] in self?.model?.open($0) }
+    }
+
+    private func chooseSubtitles() {
+        model?.soundShown = false
+        pick(["srt", "vtt", "ass", "ssa", "sub"]) { [weak self] in self?.model?.addSubtitles($0) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

@@ -18,7 +18,7 @@ final class InputView: NSView {
     }
 
     override func mouseUp(with event: NSEvent) {
-        guard let model else { return }
+        guard let model, !model.helpShown else { return }
         click?.cancel()
         if event.clickCount == 1 {
             // Ждём, не двойной ли это щелчок: иначе панель мигает.

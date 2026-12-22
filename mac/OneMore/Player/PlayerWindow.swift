@@ -8,8 +8,14 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     let overlay: NSHostingView<PlayerView>
     private let model: PlayerModel
     private var monitor: Any?
+    private var ratio: CGFloat = 0
 
-    init(model: PlayerModel) {
+    /// Подменяются самопроверкой: её окно не получает фокус.
+    var isFront: () -> Bool = { false }
+    var hideCursor: () -> Void = { NSCursor.setHiddenUntilMouseMoves(true) }
+    var titleAlpha: CGFloat { window.standardWindowButton(.closeButton)?.superview?.alphaValue ?? -1 }
+
+    init(model: PlayerModel, remembersFrame: Bool = true) {
         self.model = model
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 540),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -37,7 +43,8 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         overlay.sizingOptions = []
         window.contentView = content
         window.center()
-        window.setFrameAutosaveName("player")
+        if remembersFrame { window.setFrameAutosaveName("player") }
+        isFront = { [weak window] in window?.isKeyWindow ?? false }
 
         model.onVideoSize = { [weak self] size in self?.fit(size) }
         model.onPanel = { [weak self] visible in self?.showChrome(visible) }
@@ -61,21 +68,21 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     /// Стрелки и пробел работают, что бы ни нажали мышью; кроме поля ввода, листа и чужого окна.
     private func handle(_ event: NSEvent) -> Bool {
         guard let binding = KeyMap.match(keyCode: event.keyCode, modifiers: event.modifierFlags) else { return false }
-        if binding.action == .help, event.window === window.attachedSheet, window.attachedSheet != nil {
-            model.helpShown = false
-            return true
-        }
         guard event.window === window, window.attachedSheet == nil, !(window.firstResponder is NSText) else { return false }
-        if !event.isARepeat || binding.repeats { model.perform(binding.action) }
+        if !event.isARepeat || binding.repeats { model.keyPressed(binding.action, isRepeat: event.isARepeat) }
         return true
     }
 
     /// Окно по пропорциям видео: та же площадь, тот же центр, в пределах экрана.
     private func fit(_ size: CGSize) {
+        // Движок при смене размера окна чуть меняет пропорции (обход для MoltenVK):
+        // подгонять окно под это нельзя, иначе оно ползёт.
+        let new = size.width / size.height
+        guard abs(new - ratio) > ratio * 0.005 else { return }
+        ratio = new
         window.contentAspectRatio = size
         guard !window.styleMask.contains(.fullScreen), let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
         let old = window.frame
-        let ratio = size.width / size.height
         var width = (old.width * old.height * ratio).squareRoot()
         width = min(width, screen.width, screen.height * ratio)
         width = max(width, window.contentMinSize.width, window.contentMinSize.height * ratio)
@@ -88,7 +95,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
 
     private func showChrome(_ visible: Bool) {
         window.standardWindowButton(.closeButton)?.superview?.animator().alphaValue = visible ? 1 : 0
-        if !visible && model.isPlaying && window.isKeyWindow { NSCursor.setHiddenUntilMouseMoves(true) }
+        if !visible && model.isPlaying && isFront() { hideCursor() }
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {

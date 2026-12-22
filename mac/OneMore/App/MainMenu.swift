@@ -3,7 +3,7 @@ import AppKit
 /// Строка меню из той же таблицы, что и клавиши.
 @MainActor
 enum MainMenu {
-    static func build(target: AnyObject, action: Selector) -> NSMenu {
+    static func build(target: AnyObject, action: Selector, tutorial: Selector) -> NSMenu {
         let bar = NSMenu()
         func menu(_ title: String) -> NSMenu {
             let item = NSMenuItem()
@@ -34,6 +34,9 @@ enum MainMenu {
             item.representedObject = binding.action.rawValue
             menus[binding.group]?.addItem(item)
         }
+        let learn = NSMenuItem(title: L("help.tutorial"), action: tutorial, keyEquivalent: "")
+        learn.target = target
+        menus[.help]?.addItem(learn)
         menus[.file]?.addItem(withTitle: L("menu.closeWindow"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         return bar
     }

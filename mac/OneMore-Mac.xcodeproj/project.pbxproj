@@ -11,12 +11,15 @@
 		08EDA0E3580285A8C86F8643 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D209FF1E61EC12EA467A397B /* main.swift */; };
 		0F8F2A2258A4990D967D41E7 /* SelfTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C018E21F80A8F89250C1864 /* SelfTest.swift */; };
 		153D90D2FD03A2EF261B614E /* ControlsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7523DDA6FA432D6D47E2FD2 /* ControlsView.swift */; };
+		1566213D56CFA84CD45AE52B /* SeekTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C5941B5E0C2424402D8AE27 /* SeekTest.swift */; };
 		22D99BE5CE0B259743F9414D /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E1784CDF348C6B06F0C4B2 /* KeyMap.swift */; };
 		2D2BB5D08C3C489D568E4064 /* PlayerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9EDFB3A50783149B761D3B5E /* PlayerCore */; };
 		359FC12E8FDD207DDB0BB02D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 546BA84BCDB81F7A11A210F8 /* Assets.xcassets */; };
 		35BB0CB8C146F0ADB179BAAC /* PlayerWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6600E456D783A354E64661D /* PlayerWindow.swift */; };
 		4362D7DD400682C1E5C31150 /* MPVKit in Frameworks */ = {isa = PBXBuildFile; productRef = 8DEE05B549A66A9144DF83A1 /* MPVKit */; };
+		51F973D5FF742B4D1D5F9274 /* Tutorial.swift in Sources */ = {isa = PBXBuildFile; fileRef = C80F7068858A44F613826FB0 /* Tutorial.swift */; };
 		57E4BAF7DFAE7D2841F6446D /* MPVCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6125E7ACA5745F9898542EF0 /* MPVCore.swift */; };
+		589D89CC1DE8EF742AE2F87E /* TutorialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D64A3E40B2AD67E023C724B /* TutorialTests.swift */; };
 		628F4CBFE6A30EEAE4C2CD71 /* InputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235DBDFBB8ECE354187465E0 /* InputView.swift */; };
 		65E10AB8328720268C6AED22 /* SeekAccumulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83C3C19B0CEA16C1B4CFAC6B /* SeekAccumulator.swift */; };
 		732BADDF411C2212D0F2C401 /* MPVEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 918FEA4616652DE8A3776F0A /* MPVEngine.swift */; };
@@ -27,8 +30,12 @@
 		8B3C6A1B713DC4AEBBC65778 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC0475E1383338C342E828 /* Strings.swift */; };
 		9C21E4C631BF258D60EA86CF /* Offline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43134897320F76FD3E3A4C81 /* Offline.swift */; };
 		A500C2C1FD2091719DB6DD36 /* VideoFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8967D6BEA2150673F8E7E07C /* VideoFiles.swift */; };
+		B03E2D7275C44745CEEAAEF7 /* SoundPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5A76F500B5B59698E69547C /* SoundPopover.swift */; };
 		B4283602D9917D0CD6919125 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9B3C348872C3EBA3F6E45BDF /* Localizable.xcstrings */; };
+		B6505CA3FF77406C505B5C40 /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BAF4E345C9F371D09BCBF88 /* KeyboardView.swift */; };
+		C875A4D972E5B9A0DABDEB1F /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6C7227C302597F697124F2 /* HelpView.swift */; };
 		C8ED6CEA13BE44F7385D4FB7 /* Probe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C82465864D3A2695798C19D /* Probe.swift */; };
+		CE4E4417BC2C11814D08DF11 /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3601F273B53CEFBBFD6DA5E4 /* TutorialView.swift */; };
 		DC9B0F237E29152BFB9454ED /* PlayerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7AF6EC7AC00C25D7D7ADB50B /* PlayerCore */; };
 		EC5170C4756605BBF44B92D6 /* NowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B85776B30F438EFAD823B1E /* NowPlaying.swift */; };
 		F53611BD283CD7732D3C5DDA /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C158B3936A1258A7F504F68 /* PlayerView.swift */; };
@@ -48,25 +55,32 @@
 /* Begin PBXFileReference section */
 		03E1784CDF348C6B06F0C4B2 /* KeyMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyMap.swift; sourceTree = "<group>"; };
 		064B1A007E51B1D55F30C96F /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
+		0BAF4E345C9F371D09BCBF88 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		0C158B3936A1258A7F504F68 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
+		1D64A3E40B2AD67E023C724B /* TutorialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialTests.swift; sourceTree = "<group>"; };
 		235DBDFBB8ECE354187465E0 /* InputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputView.swift; sourceTree = "<group>"; };
 		2B85776B30F438EFAD823B1E /* NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
 		2C82465864D3A2695798C19D /* Probe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
 		2FA4561A1A0AC8D5C6300831 /* VideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoView.swift; sourceTree = "<group>"; };
 		32771E85522FD524090897B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3601F273B53CEFBBFD6DA5E4 /* TutorialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialView.swift; sourceTree = "<group>"; };
 		3BDE32696AB985CB36E21871 /* OneMore-MacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "OneMore-MacTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		43134897320F76FD3E3A4C81 /* Offline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Offline.swift; sourceTree = "<group>"; };
 		47F97FD80F6BC10C1169271D /* OneMore-Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "OneMore-Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		546BA84BCDB81F7A11A210F8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5A323BD104748E880F4717A5 /* PlayerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerEngine.swift; sourceTree = "<group>"; };
+		5C6C7227C302597F697124F2 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		6125E7ACA5745F9898542EF0 /* MPVCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVCore.swift; sourceTree = "<group>"; };
 		83C3C19B0CEA16C1B4CFAC6B /* SeekAccumulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeekAccumulator.swift; sourceTree = "<group>"; };
 		8967D6BEA2150673F8E7E07C /* VideoFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFiles.swift; sourceTree = "<group>"; };
 		918FEA4616652DE8A3776F0A /* MPVEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MPVEngine.swift; sourceTree = "<group>"; };
 		9B3C348872C3EBA3F6E45BDF /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9C018E21F80A8F89250C1864 /* SelfTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfTest.swift; sourceTree = "<group>"; };
+		9C5941B5E0C2424402D8AE27 /* SeekTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeekTest.swift; sourceTree = "<group>"; };
 		9EE4A0F3DB9B2A2E6E6149D0 /* PlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerTests.swift; sourceTree = "<group>"; };
 		A43609F0F3FCFE50DE4DCAC8 /* PlayerCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PlayerCore; path = ../ios/PlayerCore; sourceTree = SOURCE_ROOT; };
+		C5A76F500B5B59698E69547C /* SoundPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundPopover.swift; sourceTree = "<group>"; };
+		C80F7068858A44F613826FB0 /* Tutorial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tutorial.swift; sourceTree = "<group>"; };
 		C9405A56B0CD47C20F994801 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		D1EC0475E1383338C342E828 /* Strings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strings.swift; sourceTree = "<group>"; };
 		D209FF1E61EC12EA467A397B /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -102,6 +116,7 @@
 				03E1784CDF348C6B06F0C4B2 /* KeyMap.swift */,
 				83C3C19B0CEA16C1B4CFAC6B /* SeekAccumulator.swift */,
 				D1EC0475E1383338C342E828 /* Strings.swift */,
+				C80F7068858A44F613826FB0 /* Tutorial.swift */,
 				8967D6BEA2150673F8E7E07C /* VideoFiles.swift */,
 			);
 			path = Core;
@@ -111,6 +126,7 @@
 			isa = PBXGroup;
 			children = (
 				9EE4A0F3DB9B2A2E6E6149D0 /* PlayerTests.swift */,
+				1D64A3E40B2AD67E023C724B /* TutorialTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -159,11 +175,15 @@
 			isa = PBXGroup;
 			children = (
 				E7523DDA6FA432D6D47E2FD2 /* ControlsView.swift */,
+				5C6C7227C302597F697124F2 /* HelpView.swift */,
 				235DBDFBB8ECE354187465E0 /* InputView.swift */,
+				0BAF4E345C9F371D09BCBF88 /* KeyboardView.swift */,
 				2B85776B30F438EFAD823B1E /* NowPlaying.swift */,
 				C9405A56B0CD47C20F994801 /* PlayerModel.swift */,
 				0C158B3936A1258A7F504F68 /* PlayerView.swift */,
 				D6600E456D783A354E64661D /* PlayerWindow.swift */,
+				C5A76F500B5B59698E69547C /* SoundPopover.swift */,
+				3601F273B53CEFBBFD6DA5E4 /* TutorialView.swift */,
 			);
 			path = Player;
 			sourceTree = "<group>";
@@ -196,6 +216,7 @@
 			isa = PBXGroup;
 			children = (
 				2C82465864D3A2695798C19D /* Probe.swift */,
+				9C5941B5E0C2424402D8AE27 /* SeekTest.swift */,
 				9C018E21F80A8F89250C1864 /* SelfTest.swift */,
 			);
 			path = Debug;
@@ -316,8 +337,10 @@
 			files = (
 				FB5A0C83161BAF6E81F0CFA7 /* AppDelegate.swift in Sources */,
 				153D90D2FD03A2EF261B614E /* ControlsView.swift in Sources */,
+				C875A4D972E5B9A0DABDEB1F /* HelpView.swift in Sources */,
 				628F4CBFE6A30EEAE4C2CD71 /* InputView.swift in Sources */,
 				22D99BE5CE0B259743F9414D /* KeyMap.swift in Sources */,
+				B6505CA3FF77406C505B5C40 /* KeyboardView.swift in Sources */,
 				57E4BAF7DFAE7D2841F6446D /* MPVCore.swift in Sources */,
 				732BADDF411C2212D0F2C401 /* MPVEngine.swift in Sources */,
 				027531C55BE6F3EBC5288C82 /* MainMenu.swift in Sources */,
@@ -329,8 +352,12 @@
 				35BB0CB8C146F0ADB179BAAC /* PlayerWindow.swift in Sources */,
 				C8ED6CEA13BE44F7385D4FB7 /* Probe.swift in Sources */,
 				65E10AB8328720268C6AED22 /* SeekAccumulator.swift in Sources */,
+				1566213D56CFA84CD45AE52B /* SeekTest.swift in Sources */,
 				0F8F2A2258A4990D967D41E7 /* SelfTest.swift in Sources */,
+				B03E2D7275C44745CEEAAEF7 /* SoundPopover.swift in Sources */,
 				8B3C6A1B713DC4AEBBC65778 /* Strings.swift in Sources */,
+				51F973D5FF742B4D1D5F9274 /* Tutorial.swift in Sources */,
+				CE4E4417BC2C11814D08DF11 /* TutorialView.swift in Sources */,
 				A500C2C1FD2091719DB6DD36 /* VideoFiles.swift in Sources */,
 				897D8383C8B3A82CFC44E713 /* VideoView.swift in Sources */,
 				08EDA0E3580285A8C86F8643 /* main.swift in Sources */,
@@ -342,6 +369,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				81678A323BC09266B04EEA34 /* PlayerTests.swift in Sources */,
+				589D89CC1DE8EF742AE2F87E /* TutorialTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

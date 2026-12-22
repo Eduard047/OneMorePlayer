@@ -161,6 +161,12 @@ final class MPVEngine: PlayerEngine {
     /// Щипок: 1 = вся картинка, mpv считает масштаб степенью двойки.
     func setZoom(_ scale: Double) { core?.set("video-zoom", String(format: "%.4f", log2(scale))) }
 
+    /// Сдвиг: плюс это субтитры позже.
+    func setSubtitle(scale: Double, shift: Double) {
+        core?.set("sub-scale", String(format: "%.2f", scale))
+        core?.set("sub-delay", String(format: "%.2f", shift))
+    }
+
     func step(frames: Int) {
         core?.command([frames < 0 ? "frame-back-step" : "frame-step"])
     }

@@ -17,10 +17,24 @@ final class SelfTest {
     private let file: URL
     private var window: NSWindow { controller.window }
     private var failures = 0, checks = 0, fullScreenCalls = 0
+    private var realFullScreen: (() -> Void)?
     private var shots: [(String, CGImage)] = []
     private var number = 0
 
-    init(model: PlayerModel, controller: PlayerWindowController, path: String) {
+    /// Свой набор настроек, пустой в начале каждого прогона: настоящие не трогаются.
+    static func defaults() -> UserDefaults {
+        let suite = "app.onemore.player.mac.selftest"
+        UserDefaults().removePersistentDomain(forName: suite)
+        return UserDefaults(suiteName: suite)!
+    }
+
+    private let tutorial: Bool
+    private var all: [(String, CGImage)] = []
+
+    init(model: PlayerModel, controller: PlayerWindowController, path: String, showTutorial: Bool) {
+        tutorial = showTutorial
+        model.showsTutorial = showTutorial
+        model.notesRecent = false
         self.model = model
         self.controller = controller
         file = URL(fileURLWithPath: path)
@@ -86,20 +100,39 @@ final class SelfTest {
         let after = model.engine.currentTime
         await trace(name + " после")
         let expected = min(max(before + delta, 0), model.duration)
-        // Точная перемотка встаёт на следующий кадр, а в записи стрима кадры бывают раз в секунду.
-        check(name, after - expected > -0.25 && after - expected < 1.25, String(format: "%.2f -> %.2f (ждали %.2f)", before, after, expected))
+        await land(name, expected: expected, from: before, got: after)
+    }
+
+    /// Допуск 0,15 с. Дальше цели можно встать только через дыру: кадр перед этим должен быть не позже цели.
+    private func land(_ name: String, expected: Double, from before: Double, got after: Double) async {
+        var note = String(format: "%.3f -> %.3f (ждали %.3f)", before, after, expected)
+        var ok = abs(after - expected) <= 0.15
+        if !ok, after > expected, !model.isPlaying {
+            model.engine.step(frames: -1)
+            await sleep(1)
+            let previous = model.engine.currentTime
+            ok = previous <= expected + 0.001 && after - previous > 0.15
+            note += String(format: ", дыра в файле: кадр перед этим %.3f, между ними кадров нет", previous)
+        }
+        check(name, ok, note)
     }
 
     func start() {
         window.setFrame(NSRect(x: 40, y: 80, width: 720, height: 405), display: true)
         window.level = .floating
         window.orderFrontRegardless()
+        realFullScreen = model.onToggleFullScreen
         model.onToggleFullScreen = { [weak self] in self?.fullScreenCalls += 1 }
+        // AppKit сам пишет настройки диалога открытия: в конце возвращаем всё как было.
+        let domain = Bundle.main.bundleIdentifier ?? ""
+        let saved = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
         Task {
             await run()
-            sheet()
+            sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
+            sheet(shots.filter { !["badge", "panel"].contains($0.0) }, columns: 3, name: "sheet2.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)
+            UserDefaults.standard.setPersistentDomain(saved, forName: domain)
             NSApp.terminate(nil)
         }
     }
@@ -109,11 +142,20 @@ final class SelfTest {
         await wait { model.duration > 0 && model.isPlaying }
         check("open", model.duration > 90 && model.isPlaying, "длина \(model.duration)")
         await sleep(1)
+        if tutorial { await learning() } else { check("no tutorial without --tutorial", model.tutorial == nil, model.tutorial == nil) }
+        await help()
+        await popover()
 
         key(49); await sleep(0.4)
         check("space pause", !model.isPlaying, model.isPlaying)
         key(23); await settle()
-        check("digit 5", abs(model.engine.currentTime - model.duration * 0.5) < 0.5, model.engine.currentTime)
+        await land("digit 5", expected: model.duration * 0.5, from: 0, got: model.engine.currentTime)
+        // Та самая дыра в записи (1816–1824 с): проверяем, что оправдание настоящее.
+        if model.duration > 1900 {
+            model.seek(to: 1816.09, exact: true); await settle()
+            await expect("gap: right +5", delta: 5) { key(124) }
+            key(23); await settle()
+        }
 
         await expect("right +5", delta: 5) { key(124) }
         await expect("right x3 +15", delta: 15) { key(124); key(124); key(124) }
@@ -155,11 +197,14 @@ final class SelfTest {
         key(51); await sleep(0.3)
         key(49); await sleep(0.4); check("space pause again", !model.isPlaying, model.isPlaying)
 
+        let visible = NSApp.windows.filter(\.isVisible).map { "\(type(of: $0)) \(NSStringFromSize($0.frame.size))" }
+        print("SELFTEST окна: \(visible), справка \(model.helpShown), звук \(model.soundShown), обучение \(model.tutorial != nil), приложение впереди \(NSApp.isActive)")
         await expect("double click right +5", delta: 5) { click(0.85, 0.6, count: 2) }
         await expect("triple click right +10", delta: 10) { click(0.85, 0.6, count: 3) }
         await expect("double click left -5", delta: -5) { click(0.15, 0.6, count: 2) }
+        let calls = fullScreenCalls
         click(0.5, 0.75, count: 2); await sleep(0.5)
-        check("double click centre -> full screen", fullScreenCalls == 1, fullScreenCalls)
+        check("double click centre -> full screen", fullScreenCalls == calls + 1, fullScreenCalls - calls)
         let shown = model.panel.isVisible
         click(0.85, 0.6); await sleep(0.8)
         check("single click toggles panel", model.panel.isVisible != shown, model.panel.isVisible)
@@ -175,9 +220,9 @@ final class SelfTest {
         await snapshot("panel")
 
         key(44, .shift); await sleep(1)
-        check("? opens sheet", model.helpShown && window.attachedSheet != nil, model.helpShown)
+        check("? opens help", model.helpShown, model.helpShown)
         model.helpShown = false
-        await wait(3) { window.attachedSheet == nil }
+        await sleep(0.3)
 
         // Память места.
         await settle()
@@ -208,6 +253,209 @@ final class SelfTest {
         await wait { model.errorText != nil }
         check("error card", model.errorText != nil && model.hasNext, model.errorText ?? "нет")
         await snapshot("error")
+        await extras()
+    }
+
+    // MARK: обучение, справка, звук
+
+    private func learning() async {
+        await wait(3) { model.tutorial != nil }
+        check("tutorial over first video", model.tutorial?.index == 0, model.tutorial?.index ?? -1)
+        await sleep(4)
+        check("tutorial holds panel", model.panel.isVisible, model.panel.isVisible)
+        key(123); await sleep(0.4)
+        check("wrong key does not count", model.tutorial?.index == 0, model.tutorial?.index ?? -1)
+        model.perform(.forward); await sleep(0.4)
+        check("menu or mouse does not count", model.tutorial?.index == 0, model.tutorial?.index ?? -1)
+        await sleep(1.2)
+        let steps: [(String, UInt16)] = [("right", 124), ("left", 123), ("space", 49), ("up", 126), ("r", 15), ("f", 3)]
+        for (i, step) in steps.enumerated() {
+            await snapshot("tutorial\(i + 1)-\(step.0)")
+            let before = (model.engine.currentTime, model.isPlaying, model.volume, model.engine.speed, fullScreenCalls)
+            key(step.1); await sleep(0.7)
+            check("step \(step.0) counts", model.tutorial?.index == i + 1, model.tutorial?.index ?? -1)
+            let reacted = [model.engine.currentTime > before.0, model.engine.currentTime < before.0, model.isPlaying != before.1,
+                           model.volume > before.2, model.engine.speed == 0.8, fullScreenCalls == before.4 + 1][i]
+            check("step \(step.0): video reacts", reacted, reacted)
+            if step.0 == "space" { key(49); await sleep(0.5) }
+        }
+        await snapshot("tutorial-done")
+        key(53); await sleep(0.5)
+        check("Esc closes done card, state stored", model.tutorial == nil && model.defaults.bool(forKey: "tutorialDone"), model.tutorial == nil)
+        model.startTutorial(); await sleep(0.3)
+        key(53); await sleep(0.5)
+        check("Esc skips", model.tutorial == nil, model.tutorial == nil)
+        model.setVolume(1)
+    }
+
+    private func help() async {
+        model.showPanel()
+        key(44, .shift); await sleep(0.6)
+        check("? opens help", model.helpShown, model.helpShown)
+        let small = window.frame
+        window.setContentSize(NSSize(width: 960, height: 540))
+        for language in ["ru", "en", "uk"] {
+            if let path = Bundle.main.path(forResource: language, ofType: "lproj"), let bundle = Bundle(path: path) { Strings.bundle = bundle }
+            model.helpShown = false; await sleep(0.3); model.helpShown = true
+            await snapshot("help-\(language)")
+        }
+        Strings.bundle = .main
+        window.setContentSize(NSSize(width: 480, height: 270))
+        model.helpShown = false; await sleep(0.3); model.helpShown = true
+        await snapshot("help-small")
+        window.setFrame(small, display: true)
+        await sleep(0.3)
+        key(53); await sleep(0.4)
+        check("Esc closes help", !model.helpShown, model.helpShown)
+        key(44, .shift); await sleep(0.4); key(44, .shift); await sleep(0.4)
+        check("? closes help", !model.helpShown, model.helpShown)
+        key(44, .shift); await sleep(0.6)
+        click(0.5, 0.93); await sleep(0.6)
+        check("click on help card keeps it", model.helpShown, model.helpShown)
+        click(0.02, 0.5); await sleep(0.8)
+        check("click outside closes help", !model.helpShown, model.helpShown)
+    }
+
+    private func popover() async {
+        model.showPanel()
+        model.soundShown = true
+        await sleep(1.2)
+        let found = NSApp.windows.first { $0 !== window && $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+        check("sound popover opens", found != nil, found?.frame.size ?? .zero)
+        if let view = found?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds),
+           let context = CGContext(data: nil, width: 720, height: 405, bitsPerComponent: 8, bytesPerRow: 0,
+                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            let size = view.bounds.size
+            let rect = CGRect(x: (720 - size.width) / 2, y: (405 - size.height) / 2, width: size.width, height: size.height)
+            context.setFillColor(CGColor(gray: 0.16, alpha: 1))
+            context.fill(rect)
+            if let image = rep.cgImage { context.draw(image, in: rect) }
+            if let result = context.makeImage() { shots.append(("popover", result)) }
+        }
+        model.soundShown = false
+        await sleep(0.6)
+    }
+
+    // MARK: то, что раньше не проверялось
+
+    /// y полосы перемотки от низа окна, края по x.
+    private let barY = 55.0, barLeft = 55.0, barRight = 664.0
+
+    private func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double) {
+        guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [],
+                                             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                             context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        NSApp.postEvent(event, atStart: false)
+    }
+
+    private func extras() async {
+        model.open(file)
+        await wait { model.title == file.lastPathComponent && model.duration > 90 }
+        await sleep(1)
+        model.pause()
+        window.setFrame(NSRect(x: 40, y: 80, width: 720, height: 405), display: true)
+        model.showPanel(); await sleep(0.5)
+
+        let x1 = barLeft + (barRight - barLeft) * 0.2, x2 = barLeft + (barRight - barLeft) * 0.7
+        mouse(.leftMouseDown, x1, barY); await sleep(0.3)
+        for i in 1...5 { mouse(.leftMouseDragged, x1 + (x2 - x1) * Double(i) / 5, barY); await sleep(0.1) }
+        await sleep(0.6)
+        let during = model.engine.currentTime / model.duration
+        check("drag seek bar: live", abs(during - 0.7) < 0.03, during)
+        await snapshot("seekbar-drag")
+        mouse(.leftMouseUp, x2, barY); await settle()
+        check("drag seek bar: release", abs(model.engine.currentTime / model.duration - 0.7) < 0.02, model.engine.currentTime / model.duration)
+        model.hover = nil
+        let frameBefore = window.frame
+        mouse(.mouseMoved, x1, barY); await sleep(0.6)
+        check("seek bar drag did not move window", frameBefore.origin.x == 40, NSStringFromRect(frameBefore))
+        print("SELFTEST наведение посланным событием: \(model.hover.map { String($0) } ?? "не доходит, нужна настоящая мышь")")
+        model.hover = 0.35
+        await snapshot("seekbar-hover")
+        model.hover = nil
+
+        let delegate = NSApp.delegate as? AppDelegate
+        key(31, .command); await sleep(1.5)
+        check("Cmd+O shows open panel", delegate?.openPanel?.isVisible == true, delegate?.openPanel != nil)
+        delegate?.openPanel?.cancel(nil)
+        await wait(3) { delegate?.openPanel == nil }
+        check("open panel cancel", delegate?.openPanel == nil, delegate?.openPanel == nil)
+
+        let series = Self.directory.appendingPathComponent("series")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        process.arguments = ["-g", "-a", Bundle.main.bundlePath, series.appendingPathComponent("Серия 02.mp4").path]
+        try? process.run()
+        await wait(8) { model.title == "Серия 02.mp4" }
+        check("open -a opens file in running app", model.title == "Серия 02.mp4", model.title)
+
+        let taken = model.drop([NSItemProvider(object: series.appendingPathComponent("Серия 01.mp4") as NSURL)])
+        await wait(5) { model.title == "Серия 01.mp4" }
+        check("drop handler", taken && model.title == "Серия 01.mp4", model.title)
+
+        model.open(Self.directory.appendingPathComponent("multi/multi.mkv"))
+        await wait { model.title == "multi.mkv" && !model.tracks.audio.isEmpty }
+        model.pause()
+        await sleep(0.5)
+        let audio = model.tracks.selectedAudio
+        key(0); await sleep(0.6)
+        let aid = await property("aid")
+        check("A next audio track", model.tracks.selectedAudio != audio && aid == model.tracks.selectedAudio.map(String.init),
+              "длина \(model.duration), ошибка \(model.errorText ?? "нет"), дорожек \(model.tracks.audio.count), было \(audio ?? 0), стало \(aid ?? "-")")
+        let subtitle = model.tracks.selectedSubtitle
+        key(1); await sleep(0.6)
+        let first = await property("sid")
+        key(1); await sleep(0.6)
+        let second = await property("sid")
+        check("S toggles subtitles", !model.tracks.subtitles.isEmpty && first != second && (first == "no") != (second == "no"),
+              "дорожек \(model.tracks.subtitles.count), было \(subtitle ?? 0), потом \(first ?? "-") и \(second ?? "-")")
+
+        window.level = .normal
+        key(17, .command); await sleep(0.4)
+        let top = window.level
+        key(17, .command); await sleep(0.4)
+        check("Cmd+T on top", top == .floating && window.level == .normal, "\(top.rawValue) -> \(window.level.rawValue)")
+        window.level = .floating
+
+        model.open(file)
+        await wait { model.title == file.lastPathComponent && model.duration > 90 }
+        var hides = 0
+        controller.isFront = { true }
+        controller.hideCursor = { hides += 1 }
+        model.play(); await sleep(0.3)
+        model.showPanel(); await sleep(0.5)
+        let shown = controller.titleAlpha
+        await sleep(4)
+        check("panel, title bar and cursor hide", !model.panel.isVisible && controller.titleAlpha == 0 && shown == 1 && hides > 0,
+              "панель \(model.panel.isVisible), идёт \(model.isPlaying), заголовок \(shown) -> \(controller.titleAlpha), курсор спрятан \(hides)")
+        model.pause()
+
+        model.onToggleFullScreen = realFullScreen
+        let normal = window.frame
+        var entered: Date?, exited: Date?
+        let center = NotificationCenter.default
+        let watchers = [
+            center.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main) { _ in entered = Date() },
+            center.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in exited = Date() },
+        ]
+        let start = Date()
+        key(3)
+        await wait(5) { entered != nil }
+        // Сразу обратно: экран занят не дольше необходимого.
+        key(53)
+        await wait(5) { exited != nil }
+        await sleep(0.5)
+        watchers.forEach(center.removeObserver)
+        let timing = String(format: "вход %.2f с, выход ещё %.2f с", (entered ?? start).timeIntervalSince(start),
+                            (exited ?? start).timeIntervalSince(entered ?? start))
+        check("real full screen and back", exited != nil && abs(window.frame.width - normal.width) < 2,
+              "\(timing), рамка до \(NSStringFromRect(normal)) после \(NSStringFromRect(window.frame))")
+    }
+
+    private func property(_ name: String) async -> String? {
+        guard let core = model.engine.core else { return nil }
+        return await Task.detached { core.string(name) }.value
     }
 
     /// Слой Metal видом не снимается: кадр берётся у mpv, панель у SwiftUI.
@@ -274,22 +522,25 @@ final class SelfTest {
         try? data?.write(to: Self.directory.appendingPathComponent(name))
     }
 
-    private func sheet() {
+    private func sheet(_ shots: [(String, CGImage)], columns: Int, name: String) {
         guard !shots.isEmpty else { return }
         let cell = CGSize(width: 720, height: 405)
-        let rows = (shots.count + 1) / 2
-        let size = CGSize(width: cell.width * 2 + 8, height: (cell.height + 8) * CGFloat(rows))
+        let rows = (shots.count + columns - 1) / columns
+        let size = CGSize(width: (cell.width + 8) * CGFloat(columns), height: (cell.height + 8) * CGFloat(rows))
         guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
                                       bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
         context.setFillColor(CGColor(gray: 0.5, alpha: 1))
         context.fill(CGRect(origin: .zero, size: size))
         for (i, shot) in shots.enumerated() {
-            let rect = CGRect(x: CGFloat(i % 2) * (cell.width + 8), y: size.height - CGFloat(i / 2 + 1) * (cell.height + 8),
-                              width: cell.width, height: cell.height)
-            context.draw(shot.1, in: rect)
+            let box = CGRect(x: CGFloat(i % columns) * (cell.width + 8), y: size.height - CGFloat(i / columns + 1) * (cell.height + 8),
+                             width: cell.width, height: cell.height)
+            // Маленькое окно не растягивается.
+            let fit = min(1, cell.width / CGFloat(shot.1.width), cell.height / CGFloat(shot.1.height))
+            let w = CGFloat(shot.1.width) * fit, h = CGFloat(shot.1.height) * fit
+            context.draw(shot.1, in: CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h))
         }
-        if let image = context.makeImage() { write(image, "sheet.png") }
+        if let image = context.makeImage() { write(image, name) }
     }
 }
 #endif

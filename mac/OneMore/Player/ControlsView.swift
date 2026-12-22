@@ -6,19 +6,18 @@ struct ControlsView: View {
     @ObservedObject var model: PlayerModel
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(model.title)
-                .font(.headline).lineLimit(1).truncationMode(.middle)
-                .padding(.horizontal, 84)
-                .frame(maxWidth: .infinity, minHeight: 34)
-                .background(shade(.top, .bottom))
-                .allowsHitTesting(false)
-            Spacer(minLength: 0)
-            if model.errorText == nil {
-                // Карточка «Ещё одну?» не должна ложиться на кнопки.
-                if model.nextCard == nil { center }
+        ZStack {
+            // Пуск стоит ровно по центру окна, какими бы ни были полосы сверху и снизу.
+            if model.errorText == nil && model.nextCard == nil { center }
+            VStack(spacing: 0) {
+                Text(model.title)
+                    .font(.headline).lineLimit(1).truncationMode(.middle)
+                    .padding(.horizontal, 84)
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .background(shade(.top, .bottom))
+                    .allowsHitTesting(false)
                 Spacer(minLength: 0)
-                bottom
+                if model.errorText == nil { bottom }
             }
         }
     }
@@ -60,10 +59,8 @@ struct ControlsView: View {
                 Spacer()
                 button("questionmark.circle", .help)
                 button(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute)
-                Slider(value: Binding(get: { model.volume }, set: { model.setVolume($0) }), in: 0...2)
-                    .frame(width: 90).tint(Theme.accent).controlSize(.small)
-                    .help("\(L("panel.volume")) (\(KeyMap.binding(.volumeUp).label) \(KeyMap.binding(.volumeDown).label))")
-                soundMenu
+                volume
+                soundButton
                 button("arrow.up.left.and.arrow.down.right", .fullScreen)
             }
         }
@@ -73,29 +70,30 @@ struct ControlsView: View {
         .background(shade(.bottom, .top))
     }
 
-    private var soundMenu: some View {
-        Menu {
-            Section(L("panel.audio")) {
-                ForEach(model.tracks.audio) { track in
-                    Toggle(track.name, isOn: Binding(get: { model.tracks.selectedAudio == track.id },
-                                                     set: { _ in model.selectAudio(track.id) }))
-                }
-            }
-            Section(L("panel.subtitles")) {
-                Toggle(L("panel.off"), isOn: Binding(get: { model.tracks.selectedSubtitle == nil },
-                                                     set: { _ in model.selectSubtitle(nil) }))
-                ForEach(model.tracks.subtitles) { track in
-                    Toggle(track.name, isOn: Binding(get: { model.tracks.selectedSubtitle == track.id },
-                                                     set: { _ in model.selectSubtitle(track.id) }))
-                }
-            }
-        } label: {
-            Image(systemName: "captions.bubble")
+    /// Отметка посередине это 100 %: выше неё звук усиливается, и число становится оранжевым.
+    private var volume: some View {
+        let percent = Int((model.volume * 100).rounded())
+        return HStack(spacing: 6) {
+            Slider(value: Binding(get: { model.volume }, set: { model.setVolume($0) }), in: 0...2)
+                .frame(width: 90).tint(Theme.accent).controlSize(.small)
+                .background(Rectangle().fill(Color.white.opacity(0.6)).frame(width: 1.5, height: 14))
+            Text("\(percent) %")
+                .font(.caption.monospacedDigit().weight(percent > 100 ? .bold : .regular))
+                .foregroundColor(percent > 100 ? Theme.accent : .white.opacity(0.7))
+                .frame(width: 40, alignment: .leading)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
+        .help("\(L("panel.volume")) (\(KeyMap.binding(.volumeUp).label) \(KeyMap.binding(.volumeDown).label))")
+    }
+
+    private var soundButton: some View {
+        Button { model.soundShown.toggle() } label: {
+            Image(systemName: "captions.bubble").font(.system(size: 15))
+                .frame(minWidth: 28, minHeight: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $model.soundShown, arrowEdge: .top) { SoundPopover(model: model) }
         .help("\(L("panel.sound")) (\(KeyMap.binding(.subtitles).label), \(KeyMap.binding(.audioTrack).label))")
+        .accessibilityLabel(L("panel.sound"))
     }
 
     private func button(_ icon: String, _ action: PlayerAction, title: String? = nil) -> some View {
@@ -121,8 +119,6 @@ struct ControlsView: View {
 
 struct SeekBar: View {
     @ObservedObject var model: PlayerModel
-    @State private var hover: CGFloat?
-    @State private var dragging = false
 
     var body: some View {
         GeometryReader { geometry in
@@ -134,26 +130,11 @@ struct SeekBar: View {
                 Circle().fill(Theme.accent).frame(width: 14, height: 14).offset(x: played - 7)
             }
             .frame(width: width, height: geometry.size.height)
-            .contentShape(Rectangle())
-            .onContinuousHover { phase in
-                if case .active(let point) = phase { hover = point.x } else { hover = nil }
-            }
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        if !dragging { dragging = true; model.holdPanel() }
-                        hover = value.location.x
-                        model.scrub(to: Double(value.location.x / width), finished: false)
-                    }
-                    .onEnded { value in
-                        dragging = false
-                        model.releasePanel()
-                        model.scrub(to: Double(value.location.x / width), finished: true)
-                    }
-            )
+            .overlay(SeekTrack(model: model))
             .overlay(alignment: .topLeading) {
-                if let hover, model.duration > 0 {
-                    Text(TimeFormat.clock(Double(min(max(hover / width, 0), 1)) * model.duration))
+                if let fraction = model.hover, model.duration > 0 {
+                    let hover = CGFloat(min(max(fraction, 0), 1)) * width
+                    Text(TimeFormat.clock(Double(hover / width) * model.duration))
                         .font(.caption.monospacedDigit())
                         .padding(.horizontal, 6).padding(.vertical, 3)
                         .background(RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.85)))
@@ -168,5 +149,70 @@ struct SeekBar: View {
         .accessibilityLabel(L("panel.position"))
         .accessibilityValue("\(TimeFormat.clock(model.position)) / \(TimeFormat.clock(model.duration))")
         .accessibilityAdjustableAction { model.perform($0 == .increment ? .forward : .back) }
+    }
+}
+
+/// Мышь на полосе ловит настоящий NSView: жест SwiftUI уступил бы щелчок виду под ним,
+/// и вместо перемотки поехало бы окно.
+private struct SeekTrack: NSViewRepresentable {
+    let model: PlayerModel
+
+    func makeNSView(context: Context) -> Track {
+        let view = Track()
+        view.model = model
+        return view
+    }
+
+    func updateNSView(_ view: Track, context: Context) { view.model = model }
+
+    final class Track: NSView {
+        weak var model: PlayerModel?
+        private var dragging = false
+
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                           owner: self))
+        }
+
+        private func fraction(_ event: NSEvent) -> Double {
+            Double(min(max(convert(event.locationInWindow, from: nil).x / max(bounds.width, 1), 0), 1))
+        }
+
+        override func mouseMoved(with event: NSEvent) { model?.hover = fraction(event) }
+        override func mouseExited(with event: NSEvent) { if !dragging { model?.hover = nil } }
+
+        override func mouseDown(with event: NSEvent) {
+            dragging = true
+            model?.holdPanel()
+            mouseDragged(with: event)
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            let value = fraction(event)
+            model?.hover = value
+            model?.scrub(to: value, finished: false)
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard dragging else { return }
+            model?.scrub(to: fraction(event), finished: true)
+            finish()
+        }
+
+        /// Панель убрали посреди ведения: отпускания уже не будет.
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            if newWindow == nil && dragging { finish() }
+        }
+
+        private func finish() {
+            dragging = false
+            model?.releasePanel()
+        }
     }
 }
