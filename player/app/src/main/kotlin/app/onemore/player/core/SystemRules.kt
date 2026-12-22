@@ -10,6 +10,14 @@ fun videoAccess(sdk: Int, readVideo: Boolean, userSelected: Boolean, readStorage
     else -> if (readStorage) Access.FULL else Access.NONE
 }
 
+/**
+ * The system answers a permission request without showing its dialog. No reason to explain is offered
+ * then, neither before nor after asking; a dialog that was dismissed the first time looks the same,
+ * hence the refusal that has to have come earlier.
+ */
+fun permissionDialogBlocked(refusedBefore: Boolean, rationaleBefore: Boolean, rationaleAfter: Boolean) =
+    refusedBefore && !rationaleBefore && !rationaleAfter
+
 enum class ErrorKind {
     FILE_NOT_FOUND,
     NO_PERMISSION,

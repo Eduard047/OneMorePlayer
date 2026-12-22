@@ -51,6 +51,8 @@
     <string name="open_settings">Открыть настройки</string>
     <string name="partial_text">Видны только выбранные видео</string>
     <string name="select_more">Выбрать ещё</string>
+    <string name="partial_empty_title">Видео не выбраны</string>
+    <string name="partial_empty_text">Выберите видео, которые показывать.</string>
     <string name="empty_title">Нет видео</string>
     <string name="empty_text">Снимите или скачайте видео — оно появится здесь.</string>
     <string name="nothing_found">Ничего не найдено</string>

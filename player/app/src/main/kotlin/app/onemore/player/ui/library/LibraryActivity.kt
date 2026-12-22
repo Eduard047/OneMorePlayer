@@ -36,6 +36,7 @@ import app.onemore.player.core.SortOrder
 import app.onemore.player.core.VideoItem
 import app.onemore.player.core.formatSize
 import app.onemore.player.core.formatTime
+import app.onemore.player.core.permissionDialogBlocked
 import app.onemore.player.core.videoAccess
 import app.onemore.player.data.LaunchGuard
 import app.onemore.player.data.Record
@@ -96,6 +97,7 @@ class LibraryActivity : Activity() {
     private var videos: List<VideoItem> = emptyList()
     private var records: Map<String, Record> = emptyMap()
     private var access = Access.NONE
+    private var rationaleBeforeRequest = false
     private var loaded = false
     private var foldersSelected = false
     private var folderId: Long? = null
@@ -143,6 +145,7 @@ class LibraryActivity : Activity() {
         back = BackHandling(this) { closeTopLayer() }
         panels.onVisibilityChanged = { updateBack() }
         if (savedInstanceState != null) {
+            rationaleBeforeRequest = savedInstanceState.getBoolean(STATE_RATIONALE)
             foldersSelected = savedInstanceState.getBoolean(STATE_FOLDERS)
             if (savedInstanceState.containsKey(STATE_FOLDER)) folderId = savedInstanceState.getLong(STATE_FOLDER)
             savedInstanceState.getString(STATE_QUERY)?.let {
@@ -299,6 +302,7 @@ class LibraryActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_RATIONALE, rationaleBeforeRequest)
         outState.putBoolean(STATE_FOLDERS, foldersSelected)
         folderId?.let { outState.putLong(STATE_FOLDER, it) }
         if (searching) outState.putString(STATE_QUERY, searchField.text.toString())
@@ -325,12 +329,20 @@ class LibraryActivity : Activity() {
             Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
             else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
+        rationaleBeforeRequest = shouldShowRequestPermissionRationale(wanted.first())
         requestPermissions(wanted, REQUEST_ACCESS)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_ACCESS) reload()
+        if (requestCode != REQUEST_ACCESS) return
+        reload()
+        // Both are empty when the request was interrupted rather than answered.
+        if (access != Access.NONE || permissions.isEmpty() || grantResults.isEmpty()) return
+        val rationale = shouldShowRequestPermissionRationale(permissions.first())
+        val settings = graph.settings
+        if (permissionDialogBlocked(settings.videoAccessRefused, rationaleBeforeRequest, rationale)) openAppSettings()
+        if (rationaleBeforeRequest || rationale) settings.videoAccessRefused = true
     }
 
     private fun openAppSettings() {
@@ -344,6 +356,8 @@ class LibraryActivity : Activity() {
 
     private fun reload() {
         access = currentAccess()
+        // Once allowed, an old refusal says nothing about the next dialog.
+        if (access != Access.NONE && graph.settings.videoAccessRefused) graph.settings.videoAccessRefused = false
         if (access == Access.NONE) {
             videos = emptyList()
             listing = null
@@ -479,10 +493,13 @@ class LibraryActivity : Activity() {
                 addButton(R.string.open_settings, filled = false) { openAppSettings() }
             }
             searching -> addMessage(R.string.nothing_found, null)
-            else -> {
-                addMessage(R.string.empty_title, R.string.empty_text)
-                if (access == Access.PARTIAL) addButton(R.string.select_more, filled = true) { requestAccess() }
+            access == Access.PARTIAL -> {
+                // The same offer in the banner above would be one too many.
+                partialBanner.visibility = View.GONE
+                addMessage(R.string.partial_empty_title, R.string.partial_empty_text)
+                addButton(R.string.select_more, filled = true) { requestAccess() }
             }
+            else -> addMessage(R.string.empty_title, R.string.empty_text)
         }
     }
 
@@ -729,6 +746,7 @@ class LibraryActivity : Activity() {
 
         private const val REQUEST_ACCESS = 1
         private const val MIN_CARD_DP = 150
+        private const val STATE_RATIONALE = "rationale_before_request"
         private const val STATE_FOLDERS = "folders"
         private const val STATE_FOLDER = "folder"
         private const val STATE_QUERY = "query"

@@ -21,6 +21,8 @@ class Settings(context: Context) {
     var introAutoSkip by bool("intro_auto", false)
     var nightSound by bool("night_sound", false)
     var askedNotifications by bool("asked_notifications", false)
+    /** Access to videos was refused at least once; see [app.onemore.player.core.permissionDialogBlocked]. */
+    var videoAccessRefused by bool("video_access_refused", false)
 
     /** The gestures have been shown over a video once. */
     var guideSeen by bool("guide_seen", false)
