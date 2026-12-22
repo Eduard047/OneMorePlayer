@@ -18,7 +18,6 @@ struct PlayerView: View {
             Color.black.ignoresSafeArea()
             VideoSurface(videoView: model.engine.videoView, zoom: model.zoom)
                 .ignoresSafeArea()
-            SubtitleOverlay(model: model, settings: settings)
             GestureSurface(model: model)
                 .ignoresSafeArea()
             if model.locked {
@@ -27,7 +26,7 @@ struct PlayerView: View {
                 ControlsView(model: model, onClose: onClose)
             }
             HUDOverlay(model: model, settings: settings)
-            BannerOverlay(model: model)
+            BannerOverlay(model: model, settings: settings)
             NextCardOverlay(model: model)
             if model.isLoading {
                 ProgressView().scaleEffect(1.5).allowsHitTesting(false)

@@ -3,13 +3,12 @@ import UIKit
 import PlayerCore
 
 @MainActor
-struct SubtitleOverlay: View {
+private struct SubtitleLine: View {
     @ObservedObject var model: PlayerModel
     @ObservedObject var settings: AppSettings
 
     var body: some View {
-        VStack {
-            Spacer()
+        Group {
             if let text = model.subtitleText {
                 Text(text)
                     .font(.system(size: size, weight: .medium))
@@ -24,7 +23,6 @@ struct SubtitleOverlay: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.bottom, model.panel.isVisible ? 110 : 16)
         .allowsHitTesting(false)
     }
 
@@ -118,24 +116,51 @@ struct HUDOverlay: View {
 }
 
 /// Одно место для плашек и подсказок: видна одна, самая важная.
+/// Субтитры в том же столбце, чтобы плашка их не закрывала.
 @MainActor
 struct BannerOverlay: View {
     @ObservedObject var model: PlayerModel
+    @ObservedObject var settings: AppSettings
+
+    @Environment(\.verticalSizeClass) private var height
+
+    private var visible: BannerKind? {
+        guard let kind = model.banners.current, !model.locked || kind == .error || kind == .hint else { return nil }
+        return kind
+    }
+
+    /// На лежащем телефоне над панелью нет места и для реплики, и для плашки:
+    /// реплика попала бы на кнопку паузы. Тогда плашка стоит сверху, под названием.
+    private var onTop: Bool {
+        height == .compact && model.panel.isVisible && !model.locked && model.externalSubtitlesOn
+    }
+
+    private var bottom: CGFloat {
+        if visible == nil || onTop { return model.panel.isVisible ? 110 : 16 }
+        return model.locked ? 140 : model.panel.isVisible ? 112 : 20
+    }
 
     var body: some View {
         VStack {
+            if onTop { banner.padding(.top, 44) }
             Spacer()
-            if let kind = model.banners.current, !model.locked || kind == .error || kind == .hint {
-                content(kind)
-                    .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.82)))
-                    .padding(.horizontal, 16)
-                    // Подсказка не должна мешать жестам.
-                    .allowsHitTesting(kind != .hint)
-            }
+            SubtitleLine(model: model, settings: settings)
+            if !onTop { banner }
         }
-        .padding(.bottom, model.locked ? 140 : model.panel.isVisible ? 112 : 20)
+        .padding(.bottom, bottom)
         .foregroundColor(.white)
+    }
+
+    @ViewBuilder
+    private var banner: some View {
+        if let kind = visible {
+            content(kind)
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.82)))
+                .padding(.horizontal, 16)
+                // Подсказка не должна мешать жестам.
+                .allowsHitTesting(kind != .hint)
+        }
     }
 
     @ViewBuilder
