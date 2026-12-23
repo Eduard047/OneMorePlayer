@@ -33,8 +33,8 @@ android {
         applicationId = "app.onemore.player"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.4.4"
+        versionCode = 14
+        versionName = "1.4.5"
     }
 
     val releaseSigning = if (releaseStore != null && releaseAlias != null && releasePassword != null) {

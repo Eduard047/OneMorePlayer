@@ -46,6 +46,9 @@ interface PlayerEngine {
 
         /** The position was moved, by a seek or by starting over. */
         fun onPositionJump() {}
+
+        /** Skipping silence moved the position forward. Can come many times a second. */
+        fun onSilenceSkipped() {}
         fun onError(error: EngineError) {}
         fun onFirstFrame() {}
 

@@ -9,6 +9,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.media.AudioManager
 import android.net.Uri
+import android.os.SystemClock
 import android.os.Build
 import app.onemore.player.App
 import app.onemore.player.Graph
@@ -40,6 +41,7 @@ import app.onemore.player.core.SaveRules
 import app.onemore.player.core.ShakeDetector
 import app.onemore.player.core.SleepGuard
 import app.onemore.player.core.SleepTimer
+import app.onemore.player.core.Throttle
 import app.onemore.player.core.SoundRules
 import app.onemore.player.core.Speed
 import app.onemore.player.core.SubtitleMatch
@@ -729,6 +731,15 @@ class PlaybackController(private val context: Context, private val graph: Graph)
     }
 
     override fun onPositionJump() = delayedCues.clear()
+
+    private val skipUpdates = Throttle(SKIP_UPDATE_GAP_MS)
+    private val publishSkippedPosition = Runnable { session.updateState() }
+
+    /** The lock screen counts on from the last state it was given, so it has to hear of skips. */
+    override fun onSilenceSkipped() {
+        val wait = skipUpdates.request(SystemClock.elapsedRealtime()) ?: return
+        graph.main.postDelayed(publishSkippedPosition, wait)
+    }
 
     override fun onFramesDropped(count: Int, elapsedMs: Long) {
         if (!loaded || scrubStartedAt != null) return
@@ -2150,6 +2161,7 @@ class PlaybackController(private val context: Context, private val graph: Graph)
 
     private companion object {
         const val BOOKMARK_UNDO_MS = 6_000L
+        private const val SKIP_UPDATE_GAP_MS = 1_000L
 
         const val TICK_MS = 200L
         /** Kept beyond the current delay, so that it can still be turned up. */

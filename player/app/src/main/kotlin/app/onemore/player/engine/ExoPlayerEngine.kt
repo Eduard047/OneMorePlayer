@@ -307,6 +307,9 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
     ) {
         if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
             emit { it.onPositionJump() }
+        } else if (reason == Player.DISCONTINUITY_REASON_SILENCE_SKIP) {
+            // Playback carries on, but positions handed out earlier are now behind.
+            emit { it.onSilenceSkipped() }
         }
     }
 
