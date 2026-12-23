@@ -180,6 +180,7 @@
     <string name="bookmark_add">Add a bookmark here</string>
     <string name="bookmark_added">Bookmark added: %s</string>
     <string name="bookmark_delete">Delete bookmark %s</string>
+    <string name="bookmark_deleted">Bookmark %s deleted</string>
     <string name="snapshot">Save a frame</string>
     <string name="snapshot_saved">Frame saved to Pictures/%s</string>
     <string name="storage_denied">Can’t save without storage permission</string>

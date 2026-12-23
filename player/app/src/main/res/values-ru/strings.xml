@@ -187,6 +187,7 @@
     <string name="bookmark_add">Добавить закладку здесь</string>
     <string name="bookmark_added">Закладка добавлена: %s</string>
     <string name="bookmark_delete">Удалить закладку %s</string>
+    <string name="bookmark_deleted">Закладка %s удалена</string>
     <string name="snapshot">Снимок кадра</string>
     <string name="snapshot_saved">Кадр сохранён в Pictures/%s</string>
     <string name="storage_denied">Без разрешения на память сохранить не получится</string>

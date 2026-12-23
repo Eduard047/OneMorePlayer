@@ -11,6 +11,7 @@ import app.onemore.player.core.Feature
 import app.onemore.player.core.Speed
 import app.onemore.player.core.codecName
 import app.onemore.player.core.formatTime
+import app.onemore.player.data.Bookmark
 import app.onemore.player.data.ClipResult
 import app.onemore.player.data.Settings
 import app.onemore.player.data.clipMessage
@@ -49,6 +50,8 @@ class PlayerMenus(private val host: Host) {
         fun backgroundEnabled()
         fun notice(text: CharSequence)
         fun hint(feature: Feature)
+        /** Offers to mark the end without going through the menu again. */
+        fun introStartMarked()
         /** What the subtitles look like now, from the user's choice or the system's captions. */
         val subtitleScale: Float
         val subtitleBoxed: Boolean
@@ -195,6 +198,42 @@ class PlayerMenus(private val host: Host) {
     /** A–B repeat, cutting the same range into a file, bookmarks and the series intro. */
     fun marks(): Unit = show(R.string.marks) {
         tag = MARKS
+        header(text(R.string.bookmarks))
+        item(text(R.string.bookmark_add), R.drawable.ic_bookmark) {
+            host.notice(text(R.string.bookmark_added, formatTime(playback.positionMs)))
+            playback.addBookmark()
+            close()
+        }
+        // The offer to undo stands where the deleted bookmark was.
+        var deleted = playback.deletedBookmark
+        fun undoRow(mark: Bookmark) {
+            val name = context.label(text(R.string.bookmark_deleted, formatTime(mark.positionMs)), 16f)
+            val undo = context.pillButton(text(R.string.intro_return), false) { playback.restoreBookmark() }
+            undo.layoutParams = linear(WRAP, context.dp(48))
+            val line = LabelledRow(context, name, undo)
+            line.setPadding(context.dp(20), context.dp(2), context.dp(12), context.dp(2))
+            custom(line)
+        }
+        for (mark in playback.bookmarks) {
+            deleted?.takeIf { it.positionMs < mark.positionMs }?.let {
+                undoRow(it)
+                deleted = null
+            }
+            val line = context.row()
+            val time = item(formatTime(mark.positionMs)) {
+                playback.seekTo(mark.positionMs)
+                close()
+            }
+            (time.parent as android.view.ViewGroup).removeView(time)
+            line.addView(time, linear(0, WRAP, 1f))
+            line.addView(
+                context.iconButton(R.drawable.ic_close, R.string.close) { playback.deleteBookmark(mark.id) }.also {
+                    it.contentDescription = text(R.string.bookmark_delete, formatTime(mark.positionMs))
+                },
+            )
+            custom(line)
+        }
+        deleted?.let { undoRow(it) }
         header(text(R.string.ab_repeat))
         val ab = playback.ab
         item(text(R.string.ab_set_a), value = ab.startMs?.let { formatTime(it) }) {
@@ -220,27 +259,6 @@ class PlayerMenus(private val host: Host) {
                 close()
                 host.notice(text(R.string.intro_need_folder))
             }
-        }
-        header(text(R.string.bookmarks))
-        item(text(R.string.bookmark_add), R.drawable.ic_bookmark) {
-            host.notice(text(R.string.bookmark_added, formatTime(playback.positionMs)))
-            playback.addBookmark()
-            close()
-        }
-        for (mark in playback.bookmarks) {
-            val line = context.row()
-            val time = item(formatTime(mark.positionMs)) {
-                playback.seekTo(mark.positionMs)
-                close()
-            }
-            (time.parent as android.view.ViewGroup).removeView(time)
-            line.addView(time, linear(0, WRAP, 1f))
-            line.addView(
-                context.iconButton(R.drawable.ic_close, R.string.close) { playback.deleteBookmark(mark.id) }.also {
-                    it.contentDescription = text(R.string.bookmark_delete, formatTime(mark.positionMs))
-                },
-            )
-            custom(line)
         }
     }
 
@@ -284,11 +302,10 @@ class PlayerMenus(private val host: Host) {
         val current = pending?.let { text(R.string.range, formatTime(it), "…") } ?: introValue()
         if (current != null) note(current)
         item(text(R.string.intro_mark_start), R.drawable.ic_bookmark) {
-            val position = playback.positionMs
             if (playback.markIntroStart()) {
                 host.notice(text(R.string.intro_saved))
             } else {
-                host.notice(text(R.string.intro_start_marked, formatTime(position)))
+                host.introStartMarked()
             }
             close()
         }

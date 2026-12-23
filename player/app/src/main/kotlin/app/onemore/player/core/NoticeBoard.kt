@@ -1,7 +1,7 @@
 package app.onemore.player.core
 
 /** Everything that can ask for the one notice spot, the most important first. */
-enum class NoticeKind { ERROR, WARNING, MESSAGE, INTRO, UNDO, SLEEP, RECAP, RESUME, SUBTITLES, BARS, HINT }
+enum class NoticeKind { ERROR, WARNING, MESSAGE, INTRO, UNDO, SLEEP, INTRO_END, RECAP, RESUME, SUBTITLES, BARS, HINT }
 
 /** One spot for notices: several may be pending, only the most important one shows. */
 class NoticeBoard {

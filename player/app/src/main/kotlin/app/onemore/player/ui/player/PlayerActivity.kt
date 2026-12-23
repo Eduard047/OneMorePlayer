@@ -90,6 +90,9 @@ class PlayerActivity :
     private var scrubFrom = 0L
     private var folderSerial = -1
     private var shownMarks: List<Bookmark> = emptyList()
+    private var shownDeleted: Bookmark? = null
+    /** The intro start the end has been offered for; closing the offer keeps it from coming back. */
+    private var introEndFor: Long? = null
     private var zoomFolder = 0L
     private var shownBars: Bars? = null
     private var barsOfferSeen = false
@@ -469,8 +472,10 @@ class PlayerActivity :
     /** The marks sheet shows clip progress and bookmarks, which change after it was opened. */
     private fun followMarksSheet() {
         val marks = playback.bookmarks
-        val changed = marks != shownMarks
+        val deleted = playback.deletedBookmark
+        val changed = marks != shownMarks || deleted != shownDeleted
         shownMarks = marks
+        shownDeleted = deleted
         val sheet = (panels.current as? Sheet)?.takeIf { it.tag == PlayerMenus.MARKS } ?: return
         if (changed || playback.clipProgress != null) sheet.refresh()
     }
@@ -584,7 +589,15 @@ class PlayerActivity :
         } else {
             notices.dismiss(NoticeKind.WARNING)
         }
-        if (playback.introVisible) {
+        val introStart = playback.pendingIntroStart
+        if (introStart == null) {
+            introEndFor = null
+            notices.dismiss(NoticeKind.INTRO_END)
+        } else if (introStart != introEndFor) {
+            offerIntroEnd(introStart)
+        }
+        // While a new intro is being marked, the old one is not offered for skipping.
+        if (playback.introVisible && introStart == null) {
             notices.claim(NoticeKind.INTRO)
         } else {
             notices.dismiss(NoticeKind.INTRO)
@@ -740,6 +753,29 @@ class PlayerActivity :
             shareable?.let { getString(R.string.share) },
             durationMs = 8_000,
         ) { shareable?.let { shareClip(it) } }
+    }
+
+    private fun offerIntroEnd(start: Long) {
+        introEndFor = start
+        screen.notices.show(
+            NoticeKind.INTRO_END,
+            getString(R.string.intro_start_marked, formatTime(start)),
+            getString(R.string.intro_mark_end),
+            durationMs = null,
+            closable = true,
+        ) {
+            if (playback.markIntroEnd()) {
+                notice(getString(R.string.intro_saved))
+            } else {
+                notice(getString(R.string.intro_bad))
+                offerIntroEnd(start)
+            }
+        }
+    }
+
+    override fun introStartMarked() {
+        introEndFor = null
+        render()
     }
 
     override fun notice(text: CharSequence) {

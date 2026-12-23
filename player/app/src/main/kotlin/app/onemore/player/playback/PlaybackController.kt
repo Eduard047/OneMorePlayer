@@ -572,6 +572,7 @@ class PlaybackController(private val context: Context, private val graph: Graph)
         handZoom = null
         frameNoted = false
         bookmarks = emptyList()
+        forgetDeletedBookmark()
         record = null
         furthestMs = 0
         ab.clear()
@@ -1526,11 +1527,38 @@ class PlaybackController(private val context: Context, private val graph: Graph)
         }
     }
 
+    /** The bookmark removed last, while it can still be brought back. */
+    var deletedBookmark: Bookmark? = null
+        private set
+    private val forget = Runnable {
+        deletedBookmark = null
+        changed()
+    }
+
+    private fun forgetDeletedBookmark() {
+        graph.main.removeCallbacks(forget)
+        deletedBookmark = null
+    }
+
     fun deleteBookmark(id: Long) {
         val key = itemKey
         val mine = generation
+        forgetDeletedBookmark()
+        deletedBookmark = bookmarks.firstOrNull { it.id == id }
+        graph.main.postDelayed(forget, BOOKMARK_UNDO_MS)
         graph.io.execute {
             graph.store.deleteBookmark(id)
+            reloadBookmarks(key, mine)
+        }
+    }
+
+    fun restoreBookmark() {
+        val mark = deletedBookmark ?: return
+        val key = itemKey
+        val mine = generation
+        forgetDeletedBookmark()
+        graph.io.execute {
+            graph.store.addBookmark(key, mark.positionMs)
             reloadBookmarks(key, mine)
         }
     }
@@ -2116,6 +2144,8 @@ class PlaybackController(private val context: Context, private val graph: Graph)
     // endregion
 
     private companion object {
+        const val BOOKMARK_UNDO_MS = 6_000L
+
         const val TICK_MS = 200L
         /** Kept beyond the current delay, so that it can still be turned up. */
         const val CUE_HISTORY_MS = 3_000L
