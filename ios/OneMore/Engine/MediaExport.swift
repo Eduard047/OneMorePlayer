@@ -9,6 +9,26 @@ struct ExportFailure: LocalizedError {
 
 /// «Вырезать момент»: без перекодирования.
 enum ClipExporter {
+    static func export(_ media: EngineMedia, from start: Double, to end: Double, name: String,
+                       audioTrack: Int32?) async throws -> URL {
+        switch media {
+        case .asset(let asset):
+            return try await export(asset, from: start, to: end, name: name, audioTrack: audioTrack)
+        case .file(let source):
+            let ext = ClipRemux.fitsMP4(source) ? "mp4" : "mkv"
+            let base = (name as NSString).deletingPathExtension
+            let output = FileManager.default.temporaryDirectory
+                .appendingPathComponent("\(base) \(Int(start))-\(Int(end)).\(ext)")
+            try? FileManager.default.removeItem(at: output)
+            do {
+                try await Task.detached { try ClipRemux.export(source: source, from: start, to: end, output: output) }.value
+            } catch {
+                throw ExportFailure(message: String(localized: "Не получилось вырезать этот отрезок"))
+            }
+            return output
+        }
+    }
+
     /// `audioTrack`: дорожек несколько и слушали эту, в клип идёт только она.
     static func export(_ asset: AVAsset, from: Double, to: Double, name: String,
                        audioTrack: Int32? = nil) async throws -> URL {

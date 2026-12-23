@@ -76,7 +76,9 @@ struct PlayerView: View {
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(.dark)
         .sheet(item: $model.sheet) { sheet in
-            sheetContent(sheet).opaqueSheetBackground()
+            // Плеер статус-бар прячет, шторка тоже должна: иначе на iPad, пока её тянут до полной высоты,
+            // UIKit на каждом шаге заново показывает статус-бар и перекладывает всё окно — главный поток не освобождается.
+            sheetContent(sheet).opaqueSheetBackground().statusBarHidden(true)
         }
         .onAppear { model.start() }
         .onDisappear { model.close() }

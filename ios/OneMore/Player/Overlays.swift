@@ -144,7 +144,8 @@ struct BannerOverlay: View {
     /// На лежащем телефоне над панелью нет места и для реплики, и для плашки:
     /// реплика попала бы на кнопку паузы. Тогда плашка стоит сверху, под названием.
     private var onTop: Bool {
-        !split && height == .compact && model.panel.isVisible && !model.locked && model.externalSubtitlesOn
+        !split && height == .compact && model.panel.isVisible && !model.locked
+            && (model.externalSubtitlesOn || model.embeddedText != nil)
     }
 
     private var bottom: CGFloat {

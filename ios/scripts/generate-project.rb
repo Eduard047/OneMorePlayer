@@ -62,6 +62,19 @@ project.root_object.package_references << package
 product = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
 product.product_name = 'PlayerCore'
 app.package_product_dependencies << product
+
+# MPVKit: второй движок (MKV, AVI, WebM). Только LGPL-продукт MPVKit; MPVKit-GPL подключать нельзя.
+mpv_package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+mpv_package.repositoryURL = 'https://github.com/mpvkit/MPVKit'
+mpv_package.requirement = { 'kind' => 'exactVersion', 'version' => '1.1.1' }
+project.root_object.package_references << mpv_package
+mpv_product = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+mpv_product.package = mpv_package
+mpv_product.product_name = 'MPVKit'
+app.package_product_dependencies << mpv_product
+mpv_file = project.new(Xcodeproj::Project::Object::PBXBuildFile)
+mpv_file.product_ref = mpv_product
+app.frameworks_build_phase.files << mpv_file
 link = project.new(Xcodeproj::Project::Object::PBXBuildFile)
 link.product_ref = product
 app.frameworks_build_phase.files << link
@@ -80,8 +93,8 @@ common = {
   'IPHONEOS_DEPLOYMENT_TARGET' => '16.0',
   'TARGETED_DEVICE_FAMILY' => '1,2',
   'CODE_SIGN_STYLE' => 'Automatic',
-  'CURRENT_PROJECT_VERSION' => '11',
-  'MARKETING_VERSION' => '1.4.2',
+  'CURRENT_PROJECT_VERSION' => '12',
+  'MARKETING_VERSION' => '1.5',
   'PRODUCT_NAME' => '$(TARGET_NAME)'
 }
 

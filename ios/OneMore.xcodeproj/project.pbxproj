@@ -7,6 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B27743B03C0B87C3DFD2E1FD /* PlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 700F91A6A47D75570189804E /* PlacementTests.swift */; };
+		5DE07ACDA4F12814B1CBF306 /* MPVEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3669B1DC42AD2C5A3BF1FEEC /* MPVEngineTests.swift */; };
+		A8E49605D7AF2941C7B39B83 /* Licences.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4E5E46AC6E627C575ADBACAA /* Licences.txt */; };
+		88EE80170B941EA4B1E1812C /* GainDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2FF043830C7FECE4037EBAB /* GainDriver.swift */; };
+		8E45C1D71DB150ECB5700AEF /* AudioAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2C324BF95DDF6AE2DDB50F /* AudioAnalysis.swift */; };
+		E98A89FD9BE63EB08F74941B /* ClipRemux.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76A7280152446AF2DED926B5 /* ClipRemux.swift */; };
+		1BB79C18A57EAC8073D36B0E /* MPVOffline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9116D1D1F92C4F21E3B1D30D /* MPVOffline.swift */; };
+		407E67B12BCB379CA21105F7 /* SwitchingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA28F78B732C497473CAF9D /* SwitchingEngine.swift */; };
+		DC18BA7F008268F0B37B5BF8 /* MPVEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9449E3FD0B5B08C1FFE8328 /* MPVEngine.swift */; };
+		59C3877664403A37384F651E /* MPVCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40E6FF8D083785688362CF14 /* MPVCore.swift */; };
+		F0F523CC2AE58EF3F61BBAF2 /* MPVKit in Frameworks */ = {isa = PBXBuildFile; productRef = CD3D5EE3FC4C137BF64E9BB7 /* MPVKit */; };
 		0B270792512F0CD88B31D315 /* PlayerTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38AF950406C096548546F33D /* PlayerTypes.swift */; };
 		0E0A5A0DB29978FDBBD8534B /* FrameMapSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90297F2A106AFE46F646FE6A /* FrameMapSheet.swift */; };
 		10DCBA883E467D1789BA37EF /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A45FDB4D58B11EF3505F29 /* PlayerView.swift */; };
@@ -72,6 +83,16 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		700F91A6A47D75570189804E /* PlacementTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlacementTests.swift; sourceTree = "<group>"; };
+		3669B1DC42AD2C5A3BF1FEEC /* MPVEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MPVEngineTests.swift; sourceTree = "<group>"; };
+		4E5E46AC6E627C575ADBACAA /* Licences.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = Licences.txt; sourceTree = "<group>"; };
+		E2FF043830C7FECE4037EBAB /* GainDriver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GainDriver.swift; sourceTree = "<group>"; };
+		6A2C324BF95DDF6AE2DDB50F /* AudioAnalysis.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AudioAnalysis.swift; sourceTree = "<group>"; };
+		76A7280152446AF2DED926B5 /* ClipRemux.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipRemux.swift; sourceTree = "<group>"; };
+		9116D1D1F92C4F21E3B1D30D /* MPVOffline.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MPVOffline.swift; sourceTree = "<group>"; };
+		4EA28F78B732C497473CAF9D /* SwitchingEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SwitchingEngine.swift; sourceTree = "<group>"; };
+		D9449E3FD0B5B08C1FFE8328 /* MPVEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MPVEngine.swift; sourceTree = "<group>"; };
+		40E6FF8D083785688362CF14 /* MPVCore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MPVCore.swift; sourceTree = "<group>"; };
 		0A0A8990DC29F929F5C618F9 /* OneMoreUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OneMoreUITests.swift; sourceTree = "<group>"; };
 		0F856D161FC7EE24D7ED8393 /* AppModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		1FC85559A545C52676D65441 /* LibraryScanner.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LibraryScanner.swift; sourceTree = "<group>"; };
@@ -135,6 +156,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E112887AC4181125173147B7 /* PlayerCore in Frameworks */,
+				F0F523CC2AE58EF3F61BBAF2 /* MPVKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -148,6 +170,21 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		01832956AD88EFC531782B4A /* MPV */ = {
+			isa = PBXGroup;
+			children = (
+				40E6FF8D083785688362CF14 /* MPVCore.swift */,
+				E2FF043830C7FECE4037EBAB /* GainDriver.swift */,
+				6A2C324BF95DDF6AE2DDB50F /* AudioAnalysis.swift */,
+				76A7280152446AF2DED926B5 /* ClipRemux.swift */,
+				9116D1D1F92C4F21E3B1D30D /* MPVOffline.swift */,
+				4EA28F78B732C497473CAF9D /* SwitchingEngine.swift */,
+				D9449E3FD0B5B08C1FFE8328 /* MPVEngine.swift */,
+			);
+			name = MPV;
+			path = MPV;
+			sourceTree = "<group>";
+		};
 		2D1186B48948BE9ECBDCA67A /* OneMore */ = {
 			isa = PBXGroup;
 			children = (
@@ -237,6 +274,7 @@
 		B3D2D7B327B8000340E3662A /* OneMoreTests */ = {
 			isa = PBXGroup;
 			children = (
+				3669B1DC42AD2C5A3BF1FEEC /* MPVEngineTests.swift */,
 				DF55B2F057B2F7F75EA7EB57 /* EngineTests.swift */,
 			);
 			name = OneMoreTests;
@@ -256,6 +294,7 @@
 		D4A76460A3EA91EAF66B0A01 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				4E5E46AC6E627C575ADBACAA /* Licences.txt */,
 				F928EA7EDE45080270AFBE03 /* Assets.xcassets */,
 				0A11C0000000000000000001 /* InfoPlist.xcstrings */,
 				0A11C0000000000000000003 /* Localizable.xcstrings */,
@@ -279,6 +318,7 @@
 		EBE05F2CABA0E2E02B42EF13 /* Engine */ = {
 			isa = PBXGroup;
 			children = (
+				01832956AD88EFC531782B4A /* MPV */,
 				25B5F6F21285EAA4BDA3D1DF /* AVPlayerEngine.swift */,
 				855B28762C6E3BCC6BA1956F /* FrameProvider.swift */,
 				9389F434939602DA0197F85D /* MediaExport.swift */,
@@ -303,6 +343,7 @@
 		FCE7F8A9EE477E53CCF8808D /* OneMoreUITests */ = {
 			isa = PBXGroup;
 			children = (
+				700F91A6A47D75570189804E /* PlacementTests.swift */,
 				0A0A8990DC29F929F5C618F9 /* OneMoreUITests.swift */,
 			);
 			name = OneMoreUITests;
@@ -345,6 +386,7 @@
 			name = OneMore;
 			packageProductDependencies = (
 				5B43270E7C6751BB57CF0475 /* PlayerCore */,
+				CD3D5EE3FC4C137BF64E9BB7 /* MPVKit */,
 			);
 			productName = OneMore;
 			productReference = 96FD35ABEE85EDF14E8C004D /* OneMore.app */;
@@ -399,6 +441,7 @@
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
 				BDECB11A61C7EA05C05C81DC /* XCLocalSwiftPackageReference "PlayerCore" */,
+				16EE8668A492F0628AFB5B93 /* XCRemoteSwiftPackageReference "MPVKit" */,
 			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = 6D805B689BD22483F62EE8BE /* Products */;
@@ -419,6 +462,7 @@
 			files = (
 				A44FE19AE5697DFC550AF74C /* sample.mp4 in Resources */,
 				88BE5E25A84583FE7080999E /* Assets.xcassets in Resources */,
+				A8E49605D7AF2941C7B39B83 /* Licences.txt in Resources */,
 				0A11C0000000000000000002 /* InfoPlist.xcstrings in Resources */,
 				0A11C0000000000000000004 /* Localizable.xcstrings in Resources */,
 				CB16DE13F535791B2881BF6E /* PrivacyInfo.xcprivacy in Resources */,
@@ -447,6 +491,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				63E0263BF4BCEC2283C29284 /* OneMoreUITests.swift in Sources */,
+				B27743B03C0B87C3DFD2E1FD /* PlacementTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -458,6 +503,13 @@
 				6115433D43F390A5FDE1285B /* OneMoreApp.swift in Sources */,
 				984B95736559A70BBA74BA5C /* UITestSupport.swift in Sources */,
 				36F11CFDB9EBDCA478592F8E /* AVPlayerEngine.swift in Sources */,
+				88EE80170B941EA4B1E1812C /* GainDriver.swift in Sources */,
+				8E45C1D71DB150ECB5700AEF /* AudioAnalysis.swift in Sources */,
+				E98A89FD9BE63EB08F74941B /* ClipRemux.swift in Sources */,
+				1BB79C18A57EAC8073D36B0E /* MPVOffline.swift in Sources */,
+				407E67B12BCB379CA21105F7 /* SwitchingEngine.swift in Sources */,
+				DC18BA7F008268F0B37B5BF8 /* MPVEngine.swift in Sources */,
+				59C3877664403A37384F651E /* MPVCore.swift in Sources */,
 				2D831B732A54384268652109 /* FrameProvider.swift in Sources */,
 				2828BC5F5FEB728EAC87EC54 /* MediaExport.swift in Sources */,
 				248E51B6C46DBF1A5FE319CD /* NightSoundTap.swift in Sources */,
@@ -499,6 +551,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FAF7E3B6271BA1C7311534DF /* EngineTests.swift in Sources */,
+				5DE07ACDA4F12814B1CBF306 /* MPVEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -527,7 +580,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				EXCLUDED_SOURCE_FILE_NAMES = sample.mp4;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OneMore/Resources/Info.plist;
@@ -536,7 +589,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -551,10 +604,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -636,10 +689,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -715,7 +768,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OneMore/Resources/Info.plist;
@@ -724,7 +777,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -740,10 +793,10 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -759,10 +812,10 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.4.2;
+				MARKETING_VERSION = 1.5;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -820,7 +873,23 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		16EE8668A492F0628AFB5B93 /* XCRemoteSwiftPackageReference "MPVKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mpvkit/MPVKit";
+			requirement = {
+				kind = exactVersion;
+				version = 1.1.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		CD3D5EE3FC4C137BF64E9BB7 /* MPVKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 16EE8668A492F0628AFB5B93 /* XCRemoteSwiftPackageReference "MPVKit" */;
+			productName = MPVKit;
+		};
 		5B43270E7C6751BB57CF0475 /* PlayerCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PlayerCore;

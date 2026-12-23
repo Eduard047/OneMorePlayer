@@ -3,6 +3,13 @@ import PlayerCore
 
 /// «Без тишины»: читает звуковую дорожку и находит тихие места.
 enum SilenceAnalyzer {
+    static func analyze(_ media: EngineMedia) async throws -> [TimeSpan] {
+        switch media {
+        case .asset(let asset): return try await analyze(asset)
+        case .file(let url): return try await MPVAnalysis.analyze(url).spans
+        }
+    }
+
     enum Failure: Error { case noAudio, unreadable }
 
     static func analyze(_ asset: AVAsset) async throws -> [TimeSpan] {

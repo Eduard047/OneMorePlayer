@@ -169,6 +169,7 @@ struct VideoInfoView: View {
             }
             .navigationTitle("Сведения")
             .navigationBarTitleDisplayMode(.inline)
+            .keepsNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Готово") { dismiss() }

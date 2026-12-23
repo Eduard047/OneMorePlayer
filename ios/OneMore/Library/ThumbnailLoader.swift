@@ -37,7 +37,7 @@ final class ThumbnailLoader {
                 }
             }
         case .file(let url):
-            guard MediaSupport.refusal(fileName: item.name) == nil else { return nil }
+            if SwitchingEngine.needsMPV(fileName: item.name) { return await mpvFrame(url) }
             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: 480, height: 480)
@@ -46,6 +46,22 @@ final class ThumbnailLoader {
             let time = CMTime(seconds: 2, preferredTimescale: 600)
             guard let result = try? await generator.image(at: time) else { return nil }
             return UIImage(cgImage: result.image)
+        }
+    }
+
+    /// Кадры чужих форматов берёт отдельный mpv, по одному файлу за раз: памяти мало.
+    private static let mpvQueue = DispatchQueue(label: "app.onemore.mpv-thumbnails", qos: .utility)
+
+    private nonisolated static func mpvFrame(_ url: URL) async -> UIImage? {
+        await withCheckedContinuation { done in
+            mpvQueue.async {
+                var found: CGImage?
+                MPVOffline.frames(url: url, count: 1) { _, image, _ in
+                    found = image
+                    return false
+                }
+                done.resume(returning: found.map { UIImage(cgImage: $0) })
+            }
         }
     }
 }

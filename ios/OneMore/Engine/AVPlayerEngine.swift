@@ -32,7 +32,13 @@ final class AVPlayerEngine: PlayerEngine {
     private(set) var duration = 0.0
 
     var videoView: UIView { layerView }
-    var asset: AVAsset? { item?.asset }
+    var media: EngineMedia? { item.map { .asset($0.asset) } }
+
+    /// Отказ именно из-за формата: такой файл стоит отдать mpv.
+    var formatUnsupported: Bool {
+        guard let error = item?.error as? AVError else { return false }
+        return [.fileFormatNotRecognized, .decoderNotFound, .fileTypeDoesNotSupportSampleReferences].contains(error.code)
+    }
     var pictureInPictureLayer: AVPlayerLayer? { layerView.playerLayer }
     var isPlaying: Bool { wantsPlay }
     var isSeeking: Bool { scheduler.isBusy }

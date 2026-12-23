@@ -39,6 +39,7 @@ struct LineSearchSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Слово из реплики")
             .navigationTitle("Реплики")
             .navigationBarTitleDisplayMode(.inline)
+            .keepsNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Готово") { model.sheet = nil }

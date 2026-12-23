@@ -32,9 +32,11 @@ struct SettingsForm: View {
                         .foregroundColor(.secondary)
                 }
                 NavigationLink("Конфиденциальность") { PrivacyView() }
+                NavigationLink("Лицензии") { LicencesView() }
             }
         }
         .navigationTitle("Настройки")
+        .keepsNavigationBar()
     }
 }
 
@@ -55,6 +57,30 @@ struct PrivacyView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle("Конфиденциальность")
+        .keepsNavigationBar()
+    }
+}
+
+/// Лицензии библиотек второго движка: LGPL требует показывать их вместе с программой.
+struct LicencesView: View {
+    private static let parts: [String] = {
+        guard let url = Bundle.main.url(forResource: "Licences", withExtension: "txt"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.components(separatedBy: "\n\n")
+    }()
+
+    var body: some View {
+        ScrollView {
+            // Частями: одним куском длинный текст не рисуется.
+            LazyVStack(alignment: .leading, spacing: 12) {
+                ForEach(Self.parts.indices, id: \.self) { Text(verbatim: Self.parts[$0]).font(.footnote) }
+            }
+            .textSelection(.enabled)
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Лицензии")
+        .keepsNavigationBar()
     }
 }
 

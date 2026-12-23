@@ -10,14 +10,27 @@ extension PlayerModel {
         userTouched()
         nextCard = nil
         let plan = Replay.plan(position: engine.currentTime, timeline: timeline, previous: replay)
+        // Второму движку дорожка отдаётся после перемотки, иначе та садится на следующий ключевой кадр.
+        var afterSeek: Int?
         if replay == nil && timeline == nil && !trackList.subtitles.isEmpty && trackList.selectedSubtitle == nil {
-            engine.selectSubtitle(0)
+            // У второго движка дорожка берётся на языке телефона.
+            var id = trackList.subtitles.first?.id
+            if case .file = engine.media {
+                // Дорожки помечены тремя буквами (eng), язык телефона двумя.
+                id = trackList.subtitles.first {
+                    $0.language.flatMap { Locale.LanguageCode($0).identifier(.alpha2) } == AppLanguage.subtitles
+                }?.id ?? id
+                afterSeek = id
+            } else {
+                engine.selectSubtitle(id)
+            }
             replayEnabledEmbedded = true
         }
         replay = plan
         userChosePlace()
         engine.speed = effectiveSpeed
         engine.seek(to: plan.start, exact: true)
+        if let afterSeek { engine.selectSubtitle(afterSeek) }
         position = plan.start
         if !engine.isPlaying { engine.play() }
         updateSubtitle(plan.start)
@@ -255,7 +268,7 @@ extension PlayerModel {
     func updateSubtitle(_ time: Double) {
         // Повтор показывает файл, только если на экране нет встроенных субтитров.
         let visible = externalSubtitlesOn || (replay != nil && trackList.selectedSubtitle == nil)
-        let text = visible ? timeline?.text(at: time) : nil
+        let text = (visible ? timeline?.text(at: time) : nil) ?? embeddedText
         if text != subtitleText { subtitleText = text }
     }
 
@@ -302,13 +315,13 @@ extension PlayerModel {
     }
 
     func startSilenceAnalysis() {
-        guard let asset = engine.asset else { return }
+        guard let media = engine.media else { return }
         silenceTask?.cancel()
         silenceState = .analyzing
         let current = generation
         silenceTask = Task {
             do {
-                let spans = try await SilenceAnalyzer.analyze(asset)
+                let spans = try await SilenceAnalyzer.analyze(media)
                 guard current == generation, !Task.isCancelled else { return }
                 silentSpans = spans
                 silenceState = .ready
@@ -369,14 +382,14 @@ extension PlayerModel {
 
     func exportClip() {
         userTouched()
-        guard let asset = engine.asset, let a = abLoop.a, let b = abLoop.b else { return }
+        guard let media = engine.media, let a = abLoop.a, let b = abLoop.b else { return }
         let audio = engine.clipAudioTrack
         let name = item.name
         let current = generation
         clipState = .working
         Task {
             do {
-                let url = try await ClipExporter.export(asset, from: a, to: b, name: name, audioTrack: audio)
+                let url = try await ClipExporter.export(media, from: a, to: b, name: name, audioTrack: audio)
                 if current == generation { clipState = .done(url) } else { keepClip(url) }
             } catch {
                 if current == generation {
@@ -429,11 +442,11 @@ extension PlayerModel {
 
     func snapshot() {
         userTouched()
-        guard let asset = engine.asset else { return }
+        guard let media = engine.media else { return }
         let time = engine.currentTime
         Task {
             do {
-                let image = try await FrameProvider.fullFrame(asset: asset, at: time)
+                let image = try await FrameProvider.fullFrame(media: media, at: time)
                 try await PhotoSaver.save(image: image)
                 flash(String(localized: "Кадр сохранён в «Фото»"))
             } catch {
@@ -599,9 +612,9 @@ extension PlayerModel {
     // MARK: «Напомнить, что было»
 
     func loadRecap(before time: Double) {
-        guard let asset = engine.asset else { return }
+        guard let media = engine.media else { return }
         let current = generation
-        let frames = FrameProvider(asset: asset, maximumSide: 240)
+        let frames = FrameProvider(media: media, maximumSide: 240)
         Task {
             var found: [RecapFrame] = []
             for moment in Recap.times(before: time) {
@@ -627,8 +640,8 @@ extension PlayerModel {
 
     func openFrameMap() {
         userTouched()
-        guard duration > 0, let asset = engine.asset else { return }
-        if mapFrames == nil { mapFrames = FrameProvider(asset: asset, maximumSide: 240) }
+        guard duration > 0, let media = engine.media else { return }
+        if mapFrames == nil { mapFrames = FrameProvider(media: media, maximumSide: 240) }
         sheet = .frameMap
     }
 

@@ -5,6 +5,20 @@ import UIKit
 enum MediaSource: @unchecked Sendable {
     case url(URL)
     case asset(AVAsset)
+
+    /// Файл на устройстве, если он есть: только такой может открыть mpv.
+    var fileURL: URL? {
+        switch self {
+        case .url(let url): return url.isFileURL ? url : nil
+        case .asset(let asset): return (asset as? AVURLAsset).flatMap { $0.url.isFileURL ? $0.url : nil }
+        }
+    }
+}
+
+/// Откуда берутся кадры, звук и фрагменты: у AVPlayer это AVAsset, у mpv сам файл.
+enum EngineMedia: @unchecked Sendable {
+    case asset(AVAsset)
+    case file(URL)
 }
 
 struct TrackOption: Identifiable, Equatable {
@@ -24,14 +38,16 @@ enum EngineEvent {
     case ready(duration: Double, size: CGSize)
     case sizeChanged(CGSize)
     case time
+    /// Реплика встроенной дорожки (только второй движок); nil: сейчас ничего.
+    case subtitle(String?)
     case playingChanged
     case ended
     case warning(String)
     case failed(String)
 }
 
-/// Движок воспроизведения. Первая реализация: AVPlayerEngine (MP4, MOV, M4V).
-/// Второй движок (для MKV и других форматов) должен реализовать этот же протокол.
+/// Движок воспроизведения. AVPlayerEngine (MP4, MOV, M4V) и MPVEngine (MKV, AVI,
+/// WebM и другие); какой из них нужен, решает SwitchingEngine.
 @MainActor
 protocol PlayerEngine: AnyObject {
     var onEvent: ((EngineEvent) -> Void)? { get set }
@@ -44,8 +60,8 @@ protocol PlayerEngine: AnyObject {
     var isPlaying: Bool { get }
     var speed: Double { get set }
     var volume: Double { get set }
-    /// Для кадров, анализа звука и вырезания. У другого движка может быть nil.
-    var asset: AVAsset? { get }
+    /// Для кадров, анализа звука и вырезания. nil, пока ничего не открыто.
+    var media: EngineMedia? { get }
     var pictureInPictureLayer: AVPlayerLayer? { get }
 
     func load(_ source: MediaSource)

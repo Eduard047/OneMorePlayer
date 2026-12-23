@@ -56,6 +56,8 @@ final class PlayerModel: ObservableObject {
     @Published var timeline: SubtitleTimeline?
     @Published var externalSubtitlesOn = false
     @Published var subtitleText: String?
+    /// Реплика встроенной дорожки от второго движка.
+    @Published var embeddedText: String?
     var captionStyle = SystemCaptionStyle.current()
     @Published var replay: ReplayPlan?
     var replayEnabledEmbedded = false
@@ -156,7 +158,7 @@ final class PlayerModel: ObservableObject {
     init(app: AppModel, request: PlayRequest, engine: PlayerEngine? = nil) {
         self.app = app
         self.request = request
-        self.engine = engine ?? AVPlayerEngine()
+        self.engine = engine ?? SwitchingEngine()
         self.item = request.item
         self.queue = PlayQueue.around(request.item.id, in: request.queue.map { QueueItem(id: $0.id, name: $0.name) })
     }
@@ -253,6 +255,7 @@ final class PlayerModel: ObservableObject {
         timeline = nil
         externalSubtitlesOn = false
         subtitleText = nil
+        embeddedText = nil
         replay = nil
         replayEnabledEmbedded = false
         abLoop.clear()
@@ -265,13 +268,6 @@ final class PlayerModel: ObservableObject {
         silenceState = .off
         clipState = .idle
 
-        if MediaSupport.refusal(fileName: new.name) != nil {
-            let ext = MediaSupport.fileExtension(new.name).uppercased()
-            let refusal = String(localized: "iPhone и iPad не открывают формат \(ext). Подойдут MP4, MOV и M4V.")
-            engine.unload()
-            showError(refusal)
-            return
-        }
         awaitingLoad = true
         loadTask = Task {
             do {
@@ -333,6 +329,9 @@ final class PlayerModel: ObservableObject {
             applyOrientation()
             applyFolderZoom()
         case .time: timeChanged()
+        case .subtitle(let text):
+            embeddedText = text
+            updateSubtitle(engine.currentTime)
         case .playingChanged: playingChanged()
         case .ended: ended()
         case .warning(let text): flash(text, seconds: 4)

@@ -93,7 +93,8 @@ extension PlayerModel: RemoteCommandHandling {
         }
         Task {
             // «Картинка в картинке» может включаться в этот же момент.
-            try? await Task.sleep(nanoseconds: 500_000_000)
+            // У mpv этого нет: картинку отсоединяем сразу, рисовать в фоне нельзя.
+            if engine.pictureInPictureLayer != nil { try? await Task.sleep(nanoseconds: 500_000_000) }
             guard inBackground, !pip.isActive else { return }
             if settings.background {
                 engine.setVideoAttached(false)

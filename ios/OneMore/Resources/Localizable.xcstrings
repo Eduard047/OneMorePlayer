@@ -1335,6 +1335,29 @@
         }
       }
     },
+    "Дорожка %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track %lld"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дорожка %lld"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доріжка %lld"
+          }
+        }
+      }
+    },
     "Ещё" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2085,6 +2108,29 @@
         }
       }
     },
+    "Лицензии" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Лицензии"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ліцензії"
+          }
+        }
+      }
+    },
     "Медленнее" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2430,6 +2476,29 @@
         }
       }
     },
+    "Не получилось вырезать этот отрезок" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't cut this part"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось вырезать этот отрезок"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося вирізати цей уривок"
+          }
+        }
+      }
+    },
     "Не получилось вырезать: кодек этого видео не поддерживается." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2541,6 +2610,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдалося розібрати звук цього відео"
+          }
+        }
+      }
+    },
+    "Не получилось сохранить кадр" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the frame"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не получилось сохранить кадр"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося зберегти кадр"
           }
         }
       }

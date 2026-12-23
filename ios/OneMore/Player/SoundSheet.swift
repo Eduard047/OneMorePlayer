@@ -73,6 +73,7 @@ struct SoundSheet: View {
             }
             .navigationTitle("Звук и субтитры")
             .navigationBarTitleDisplayMode(.inline)
+            .keepsNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Готово") { model.sheet = nil }

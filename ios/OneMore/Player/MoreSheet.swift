@@ -31,6 +31,7 @@ struct MoreSheet: View {
             }
             .navigationTitle("Ещё")
             .navigationBarTitleDisplayMode(.inline)
+            .keepsNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Готово") { model.sheet = nil }
@@ -144,7 +145,8 @@ struct MoreSheet: View {
         case .done(let url):
             Text("Готово. Качество не теряется, начало может чуть сдвинуться.")
                 .foregroundColor(.secondary)
-            Button("Сохранить в «Фото»") { model.saveClip(url) }
+            // MKV «Фото» не принимает.
+            if url.pathExtension != "mkv" { Button("Сохранить в «Фото»") { model.saveClip(url) } }
             ShareLink("Поделиться", item: url)
         case .failed(let message):
             Text(message).foregroundColor(.red)
@@ -212,6 +214,18 @@ struct MoreSheet: View {
             }
         }
         .foregroundColor(.secondary)
+    }
+}
+
+extension View {
+    /// iOS 27 в низком окне (iPhone Duo поперёк) прячет заголовок при прокрутке, а с ним кнопку «Готово».
+    @ViewBuilder
+    func keepsNavigationBar() -> some View {
+        if #available(iOS 27.0, *) {
+            toolbarMinimizationBehavior(.never, for: .navigationBar)
+        } else {
+            self
+        }
     }
 }
 

@@ -129,9 +129,15 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         var found: [String: Double] = [:]
         for item in items where item.duration == 0 {
             if Task.isCancelled { return }
-            guard case .file(let url) = item.source, MediaSupport.refusal(fileName: item.name) == nil,
-                  let time = try? await AVURLAsset(url: url).load(.duration), time.seconds.isFinite else { continue }
-            found[item.id] = time.seconds
+            guard case .file(let url) = item.source else { continue }
+            let seconds: Double?
+            if SwitchingEngine.needsMPV(fileName: item.name) {
+                seconds = await Task.detached(priority: .utility) { ClipRemux.duration(url) }.value
+            } else {
+                seconds = try? await AVURLAsset(url: url).load(.duration).seconds
+            }
+            guard let seconds, seconds.isFinite else { continue }
+            found[item.id] = seconds
             if found.count >= 20 { apply(&found) }
         }
         apply(&found)

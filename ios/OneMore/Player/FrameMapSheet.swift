@@ -47,6 +47,7 @@ struct FrameMapSheet: View {
             })
             .navigationTitle("Карта фильма")
             .navigationBarTitleDisplayMode(.inline)
+            .keepsNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("Кадров", selection: $count) {
