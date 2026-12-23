@@ -8,7 +8,8 @@ enum Offline {
     private static let common = [
         ("config", "no"), ("load-scripts", "no"), ("ytdl", "no"), ("terminal", "no"),
         ("access-references", "no"), ("demuxer-lavf-o", "protocol_whitelist=[file,crypto,data]"),
-    ]
+        ("osc", "no"),
+    ] + MPVEngine.noScripts
 
     /// Кадры по ключевым точкам через программный вывод mpv в память.
     /// `each` получает номер кадра, картинку и длину видео; false прекращает работу.

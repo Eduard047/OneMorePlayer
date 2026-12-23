@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pending: URL?
     private(set) var settingsWindow: NSWindow?
     private(set) var licencesWindow: NSWindow?
+    private var privacyWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Под тестами приложение только носитель: ни окна, ни mpv.
@@ -105,9 +106,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showSettings() {
         guard let model else { return }
         if settingsWindow == nil {
-            settingsWindow = window(L("key.settings"), SettingsView(model: model) { [weak self] in self?.showLicences() })
+            settingsWindow = window(L("key.settings"), SettingsView(model: model, openLicences: { [weak self] in self?.showLicences() },
+                                                                   openPrivacy: { [weak self] in self?.showPrivacy() }))
         }
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showPrivacy() {
+        if privacyWindow == nil { privacyWindow = window(L("settings.privacy"), PrivacyView(), resizable: true) }
+        privacyWindow?.makeKeyAndOrderFront(nil)
     }
 
     func showLicences() {

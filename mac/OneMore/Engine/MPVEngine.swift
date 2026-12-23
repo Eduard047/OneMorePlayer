@@ -38,6 +38,12 @@ final class MPVEngine: PlayerEngine {
         ("vo", "gpu-next"), ("gpu-api", "vulkan"), ("gpu-context", "moltenvk"),
         ("hwdec", "videotoolbox"), ("keep-open", "yes"), ("idle", "yes"),
         ("volume-max", "200"), ("audio-pitch-correction", "yes"),
+    ] + noScripts
+
+    /// Встроенные скрипты mpv (LuaJIT) load-scripts=no не отключает: у каждого свой ключ.
+    static let noScripts: [(String, String)] = [
+        ("load-stats-overlay", "no"), ("load-console", "no"), ("load-auto-profiles", "no"), ("load-select", "no"),
+        ("load-positioning", "no"), ("load-commands", "no"), ("load-context-menu", "no"),
     ]
 
     /// extra нужен пробному окну и замерам (например, mute).

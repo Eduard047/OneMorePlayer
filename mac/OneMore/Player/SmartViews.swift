@@ -135,6 +135,7 @@ struct CompactControls: View {
 struct SettingsView: View {
     @ObservedObject var model: PlayerModel
     var openLicences: () -> Void
+    var openPrivacy: () -> Void
 
     var body: some View {
         Form {
@@ -155,11 +156,32 @@ struct SettingsView: View {
                 Text("One More \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                 Text(L("settings.components")).font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
                 Button(L("settings.licences"), action: openLicences)
+                Button(L("settings.privacy"), action: openPrivacy)
                 Button(L("help.tutorial")) { model.startTutorial() }.disabled(model.url == nil)
             }
         }
         .formStyle(.grouped)
         .frame(width: 440, height: 600)
+    }
+}
+
+/// Текст политики внутри приложения: сеть для него не нужна.
+struct PrivacyView: View {
+    /// Адрес политики в интернете. Пока пусто, ссылки нет.
+    static let address = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(L("privacy.text")).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                if !Self.address.isEmpty, let url = URL(string: Self.address) {
+                    Link(Self.address, destination: url)
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minWidth: 520, minHeight: 420)
     }
 }
 
