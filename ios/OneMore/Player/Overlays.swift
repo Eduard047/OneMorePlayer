@@ -106,8 +106,14 @@ struct HUDOverlay: View {
                     Image(systemName: right ? "forward.fill" : "backward.fill").font(.title)
                     Text(badge.text)
                         .font(.headline.monospacedDigit())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .accessibilityIdentifier("player.seekBadge")
                 }
+                // Как на Mac: тёмный круг, иначе на светлом кадре белый значок не прочитать.
+                .padding(.horizontal, 8)
+                .frame(width: 100, height: 100)
+                .background(Circle().fill(Color.black.opacity(0.55)))
                 .position(x: geometry.size.width * (right ? 0.82 : 0.18), y: geometry.size.height / 2)
                 .id(badge.text)
                 .transition(.scale.combined(with: .opacity))
