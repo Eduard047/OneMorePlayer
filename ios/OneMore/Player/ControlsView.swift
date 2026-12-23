@@ -7,6 +7,7 @@ import PlayerCore
 struct ControlsView: View {
     @ObservedObject var model: PlayerModel
     let onClose: () -> Void
+    var centerShift: CGFloat = 0
     @State private var showRemaining = false
 
     var body: some View {
@@ -14,7 +15,7 @@ struct ControlsView: View {
             top
             Spacer(minLength: 0)
             if !model.failed {
-                center
+                center.offset(x: centerShift)
                 Spacer(minLength: 0)
                 bottom
             }
@@ -143,6 +144,7 @@ struct PanelButton: View {
             }
             .frame(minWidth: side, minHeight: side)
             .contentShape(Rectangle())
+            .hoverEffect(.highlight)
         }
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)

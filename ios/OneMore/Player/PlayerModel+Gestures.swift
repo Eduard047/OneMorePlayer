@@ -20,6 +20,32 @@ extension PlayerModel {
         if resized { applyFolderZoom() }
     }
 
+    /// В «стойке» видео занимает только верх: масштаб считается по нему.
+    func setVideoHeight(_ height: Double?) {
+        videoAreaHeight = height
+        cancelGestures()
+        if zoom != Zoom() { zoom.reset() }
+        applyFolderZoom()
+    }
+
+    private var videoHeight: Double { videoAreaHeight ?? gestures.height }
+
+    // MARK: клавиатура
+
+    func keySeek(_ side: GestureSide) {
+        guard !locked, duration > 0 else { return }
+        userTouched()
+        let step = settings.step
+        userSeek(to: position + Double(side == .right ? step : -step), offerReturn: false)
+        flash(TimeFormat.series(side: side, total: step, locale: AppLanguage.locale))
+    }
+
+    func keyPlayPause() {
+        guard !locked else { return }
+        userTouched()
+        togglePlay()
+    }
+
     func touch(_ input: TouchInput) {
         if input.phase == .down {
             userTouched()
@@ -251,7 +277,7 @@ extension PlayerModel {
 
     var fillScale: Double {
         Zoom.fillScale(videoWidth: videoSize.width, videoHeight: videoSize.height,
-                       viewWidth: gestures.width, viewHeight: gestures.height)
+                       viewWidth: gestures.width, viewHeight: videoHeight)
     }
 
     private func rememberZoom() {
@@ -275,8 +301,8 @@ extension PlayerModel {
 
     private func applyPinch(scale: Double, dx: Double, dy: Double) {
         let fitted = Zoom.fitted(videoWidth: videoSize.width, videoHeight: videoSize.height,
-                                 viewWidth: gestures.width, viewHeight: gestures.height)
+                                 viewWidth: gestures.width, viewHeight: videoHeight)
         zoom.apply(scale: scale, dx: dx, dy: dy, fittedWidth: fitted.width, fittedHeight: fitted.height,
-                   viewWidth: gestures.width, viewHeight: gestures.height)
+                   viewWidth: gestures.width, viewHeight: videoHeight)
     }
 }

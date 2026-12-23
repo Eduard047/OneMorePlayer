@@ -6,6 +6,8 @@ import PlayerCore
 private struct SubtitleLine: View {
     @ObservedObject var model: PlayerModel
     @ObservedObject var settings: AppSettings
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
 
     var body: some View {
         Group {
@@ -27,7 +29,8 @@ private struct SubtitleLine: View {
     }
 
     private var size: CGFloat {
-        let base: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 28 : 19
+        // Большое окно (планшет, раскрытый экран) читают с большего расстояния.
+        let base: CGFloat = width == .regular && height == .regular ? 28 : 19
         let scale = settings.subtitleScale > 0 ? CGFloat(settings.subtitleScale) : model.captionStyle.relativeSize
         return base * scale
     }
@@ -121,6 +124,9 @@ struct HUDOverlay: View {
 struct BannerOverlay: View {
     @ObservedObject var model: PlayerModel
     @ObservedObject var settings: AppSettings
+    /// Кнопки под сгибом: над ними место не нужно.
+    var split = false
+    var shift: CGFloat = 0
 
     @Environment(\.verticalSizeClass) private var height
 
@@ -132,10 +138,11 @@ struct BannerOverlay: View {
     /// На лежащем телефоне над панелью нет места и для реплики, и для плашки:
     /// реплика попала бы на кнопку паузы. Тогда плашка стоит сверху, под названием.
     private var onTop: Bool {
-        height == .compact && model.panel.isVisible && !model.locked && model.externalSubtitlesOn
+        !split && height == .compact && model.panel.isVisible && !model.locked && model.externalSubtitlesOn
     }
 
     private var bottom: CGFloat {
+        if split { return 16 }
         if visible == nil || onTop { return model.panel.isVisible ? 110 : 16 }
         return model.locked ? 140 : model.panel.isVisible ? 112 : 20
     }
@@ -160,6 +167,9 @@ struct BannerOverlay: View {
                 .padding(.horizontal, 16)
                 // Подсказка не должна мешать жестам.
                 .allowsHitTesting(kind != .hint)
+                // Сгиб вдоль: плашка целиком в правой половине.
+                .frame(maxWidth: shift > 0 ? shift * 2 : .infinity)
+                .offset(x: shift)
         }
     }
 
@@ -316,6 +326,7 @@ struct NextCardOverlay: View {
 @MainActor
 struct LockOverlay: View {
     @ObservedObject var model: PlayerModel
+    var shift: CGFloat = 0
 
     var body: some View {
         VStack {
@@ -336,6 +347,7 @@ struct LockOverlay: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("player.unlock")
                 .accessibilityAction { model.unlock() }
+                .offset(x: shift)
             }
         }
         // Во всю ширину, иначе черта под кнопкой получает ширину самой кнопки.

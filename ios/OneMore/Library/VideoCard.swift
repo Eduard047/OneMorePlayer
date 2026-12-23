@@ -77,6 +77,7 @@ struct VideoCard: View {
             Text(details).font(.caption2).foregroundColor(.secondary)
         }
         .contentShape(Rectangle())
+        .hoverEffect(.lift)
         .onTapGesture { app.play(item, from: list, albumKey: albumKey) }
         .task(id: item.id) { thumbnail = await ThumbnailLoader.shared.thumbnail(for: item) }
         .contextMenu { menu(state) }

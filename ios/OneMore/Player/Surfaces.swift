@@ -47,12 +47,16 @@ final class VideoContainerView: UIView {
 /// Слой жестов: сырые касания идут в PlayerCore.GestureEngine.
 struct GestureSurface: UIViewRepresentable {
     let model: PlayerModel
+    /// Нет шторки: стрелки и пробел снова наши.
+    let takesKeys: Bool
 
     func makeUIView(context: Context) -> GestureSurfaceView {
         GestureSurfaceView(model: model)
     }
 
-    func updateUIView(_ view: GestureSurfaceView, context: Context) {}
+    func updateUIView(_ view: GestureSurfaceView, context: Context) {
+        if takesKeys && view.window != nil && !view.isFirstResponder { view.becomeFirstResponder() }
+    }
 }
 
 final class GestureSurfaceView: UIView {
@@ -82,6 +86,34 @@ final class GestureSurfaceView: UIView {
         model.mutatePanel { $0.toggle(now: model.now) }
         return true
     }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { becomeFirstResponder() }
+    }
+
+    /// Клавиатура iPad: названия видны в списке сочетаний (удерживать ⌘).
+    override var keyCommands: [UIKeyCommand]? {
+        guard let model else { return nil }
+        let step = model.settings.step
+        return [
+            command(UIKeyCommand.inputLeftArrow, String(localized: "Назад на \(step) с"), #selector(keyBack)),
+            command(UIKeyCommand.inputRightArrow, String(localized: "Вперёд на \(step) с"), #selector(keyForward)),
+            command(" ", String(localized: "Пуск или пауза"), #selector(keyPlayPause))
+        ]
+    }
+
+    private func command(_ input: String, _ title: String, _ action: Selector) -> UIKeyCommand {
+        let command = UIKeyCommand(title: title, action: action, input: input, modifierFlags: [])
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    @objc private func keyBack() { model?.keySeek(.left) }
+    @objc private func keyForward() { model?.keySeek(.right) }
+    @objc private func keyPlayPause() { model?.keyPlayPause() }
 
     override func layoutSubviews() {
         super.layoutSubviews()

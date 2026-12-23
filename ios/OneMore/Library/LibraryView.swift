@@ -60,7 +60,11 @@ struct LibraryView: View {
                         Text("Папки").tag(LibraryTab.folders)
                     }
                     .pickerStyle(.segmented)
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity)
                     access
+                        .frame(maxWidth: 600)
+                        .frame(maxWidth: .infinity)
                     switch tab {
                     case .videos: videos
                     case .folders: folders
@@ -262,9 +266,10 @@ struct VideoGrid: View {
     @ObservedObject var app: AppModel
     let items: [VideoItem]
     let albumKey: String?
+    @Environment(\.horizontalSizeClass) private var width
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 16) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: width == .regular ? 190 : 150), spacing: 12, alignment: .top)], spacing: 16) {
             ForEach(items) { item in
                 VideoCard(app: app, item: item, list: items, albumKey: albumKey)
             }

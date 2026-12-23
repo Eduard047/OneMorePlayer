@@ -16,7 +16,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 /// Поворот по видео и по кнопке. На iPad система не даёт приложению поворачивать экран, поэтому там не используется.
 @MainActor
 enum Orientation {
-    static var canLock: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+    /// На большом окне (раскрытый экран) система поворот не фиксирует.
+    static var canLock: Bool {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return false }
+        guard let traits = scene?.traitCollection else { return true }
+        return traits.horizontalSizeClass != .regular || traits.verticalSizeClass != .regular
+    }
 
     static var scene: UIWindowScene? {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -40,7 +45,8 @@ enum Orientation {
     }
 
     static func unlock() {
-        guard canLock else { return }
+        // Снимать можно всегда: замок могли поставить до того, как экран раскрыли.
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
         set(AppDelegate.defaultMask)
     }
 

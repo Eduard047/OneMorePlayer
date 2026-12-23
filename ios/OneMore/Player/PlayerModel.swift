@@ -26,6 +26,8 @@ final class PlayerModel: ObservableObject {
     @Published var banners = BannerBoard()
     @Published var queue: PlayQueue
     @Published var nextCard: NextCard?
+    /// Высота видео, когда оно занимает не весь экран (сгиб поперёк).
+    var videoAreaHeight: Double?
     @Published var sheet: PlayerSheet? {
         didSet { sheetChanged(from: oldValue) }
     }
