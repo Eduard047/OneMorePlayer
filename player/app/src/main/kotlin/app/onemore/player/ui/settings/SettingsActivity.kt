@@ -3,6 +3,7 @@ package app.onemore.player.ui.settings
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -147,6 +148,19 @@ class SettingsActivity : Activity() {
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull()
         if (version != null) line(getString(R.string.about_version, version), 13f, getColor(R.color.text_secondary))
         report()
+        link(R.string.privacy) { startActivity(Intent(this, PrivacyActivity::class.java)) }
+    }
+
+    private fun link(name: Int, open: () -> Unit) {
+        val line = column(label(getString(name), 16f))
+        line.setPadding(dp(20), dp(8), dp(20), dp(8))
+        line.minimumHeight = dp(52)
+        line.gravity = Gravity.CENTER_VERTICAL
+        line.background = ripple(null, 0)
+        line.isClickable = true
+        line.isFocusable = true
+        line.setOnClickListener { open() }
+        content.addView(line, linear(MATCH, WRAP))
     }
 
     /** Nothing leaves the phone unless the user picks where to in the share sheet. */

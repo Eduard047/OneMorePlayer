@@ -1,5 +1,6 @@
 package app.onemore.player.ui.player
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -870,6 +871,7 @@ class PlayerActivity :
     }
 
     /** Only reached before Android 13; newer versions use the callback in [BackHandling]. */
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")
@@ -925,6 +927,8 @@ class PlayerActivity :
     }
 
     override val pipSupported: Boolean get() = playerWindow.pipSupported
+
+    override val rotateSupported: Boolean get() = playerWindow.rotateSupported
 
     override fun rotate() {
         screen.badge.flash(getString(playerWindow.nextOrientation(playback.engine.videoAspect)))

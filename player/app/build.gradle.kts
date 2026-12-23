@@ -1,7 +1,29 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// Release signing comes from outside git: player/keystore.properties or ONEMORE_* environment
+// variables. A password is given directly or, better, as a file that holds it. Without all of it
+// the release build stays unsigned.
+val keystore = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
+fun signing(property: String, variable: String): String? =
+    keystore.getProperty(property) ?: System.getenv(variable)
+
+fun password(property: String, variable: String): String? =
+    signing("${property}File", "${variable}_FILE")
+        ?.let { rootProject.file(it).readText().trimEnd('\r', '\n') }
+        ?: signing(property, variable)
+
+val releaseStore = signing("storeFile", "ONEMORE_KEYSTORE")
+val releaseAlias = signing("keyAlias", "ONEMORE_KEY_ALIAS")
+val releasePassword = password("storePassword", "ONEMORE_STORE_PASSWORD")
 
 android {
     namespace = "app.onemore.player"
@@ -10,14 +32,26 @@ android {
     defaultConfig {
         applicationId = "app.onemore.player"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 9
-        versionName = "1.4"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "1.4.1"
+    }
+
+    val releaseSigning = if (releaseStore != null && releaseAlias != null && releasePassword != null) {
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(releaseStore)
+            storePassword = releasePassword
+            keyAlias = releaseAlias
+            keyPassword = password("keyPassword", "ONEMORE_KEY_PASSWORD") ?: releasePassword
+        }
+    } else {
+        null
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = releaseSigning
         }
     }
 

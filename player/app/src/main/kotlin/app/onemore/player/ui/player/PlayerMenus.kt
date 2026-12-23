@@ -53,6 +53,7 @@ class PlayerMenus(private val host: Host) {
         val subtitleScale: Float
         val subtitleBoxed: Boolean
         val pipSupported: Boolean
+        val rotateSupported: Boolean
         fun rotate()
         fun enterPip()
         fun pickSubtitleFile()
@@ -128,9 +129,11 @@ class PlayerMenus(private val host: Host) {
             close()
             if (playback.external == null) host.notice(text(R.string.line_search_needs)) else host.showLines()
         }
-        item(text(R.string.rotate), R.drawable.ic_rotate) {
-            close()
-            host.rotate()
+        if (host.rotateSupported) {
+            item(text(R.string.rotate), R.drawable.ic_rotate) {
+                close()
+                host.rotate()
+            }
         }
         if (host.pipSupported) {
             item(text(R.string.pip), R.drawable.ic_pip) {

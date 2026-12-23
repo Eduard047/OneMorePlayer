@@ -1,5 +1,6 @@
 package app.onemore.player.ui.library
 
+import android.annotation.SuppressLint
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -636,6 +637,7 @@ class LibraryActivity : Activity() {
     }
 
     /** Only reached before Android 13; newer versions use the callback in [BackHandling]. */
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")

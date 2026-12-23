@@ -62,6 +62,10 @@ class PlayerWindow(private val activity: Activity) {
 
     // region orientation
 
+    /** From Android 16 a large screen ignores the orientation an app asks for: nothing to offer there. */
+    val rotateSupported: Boolean
+        get() = Build.VERSION.SDK_INT < 36 || activity.resources.configuration.smallestScreenWidthDp < 600
+
     /** Large screens (tablets, unfolded phones) are left as the user holds them. */
     fun applyOrientation(aspect: Float) {
         val wanted = when (orientationMode) {
