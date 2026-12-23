@@ -167,7 +167,9 @@ class ExoPlayerEngine(context: Context) : PlayerEngine, Player.Listener {
         soundMayBeHidden = false
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverrides()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            // Subtitles inside the file stay off until asked for, whatever the file marks as default or
+            // forced. Switched off here, before the first frame, none of them can flash up.
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
             .build()
         player.setMediaItem(MediaItem.fromUri(Uri.parse(uri)), startPositionMs.coerceAtLeast(0))

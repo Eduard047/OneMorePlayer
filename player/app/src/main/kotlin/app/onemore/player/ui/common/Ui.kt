@@ -110,8 +110,10 @@ fun frame(width: Int = WRAP, height: Int = WRAP, gravity: Int = Gravity.NO_GRAVI
 fun <T : ViewGroup.MarginLayoutParams> T.margins(left: Int = 0, top: Int = 0, right: Int = 0, bottom: Int = 0): T =
     apply { setMargins(left, top, right, bottom) }
 
+const val VIEW_FADE_MS = 150L
+
 /** Fades a view in or out, ending in GONE so that it takes no touches while hidden. */
-fun View.fadeTo(visible: Boolean, durationMs: Long = 150) {
+fun View.fadeTo(visible: Boolean, durationMs: Long = VIEW_FADE_MS) {
     if (visible) {
         if (visibility == View.VISIBLE && alpha == 1f) return
         animate().cancel()

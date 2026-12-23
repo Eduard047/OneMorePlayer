@@ -42,6 +42,7 @@ import app.onemore.player.graph
 import app.onemore.player.playback.PlaybackController
 import app.onemore.player.playback.PlaybackListener
 import app.onemore.player.playback.PlayerEvent
+import app.onemore.player.ui.common.VIEW_FADE_MS
 import app.onemore.player.ui.common.BackHandling
 import app.onemore.player.ui.common.PanelHost
 import app.onemore.player.ui.common.Sheet
@@ -847,7 +848,8 @@ class PlayerActivity :
                 renderTime()
                 screen.post { placeBottom() }
             } else {
-                placeBottom()
+                // Not before the panel has faded out, or a subtitle would lie over its buttons.
+                screen.postDelayed({ placeBottom() }, VIEW_FADE_MS)
             }
         }
         schedulePanel()

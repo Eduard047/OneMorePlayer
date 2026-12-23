@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import app.onemore.player.R
 import app.onemore.player.ui.common.MATCH
@@ -26,8 +27,8 @@ import app.onemore.player.ui.common.useAppLanguage
 /** Address of the policy on the web. While it is empty no link is shown. */
 const val PRIVACY_URL = "https://github.com/Eduard047/OneMorePlayer/blob/main/PRIVACY.md"
 
-/** The privacy policy, readable without a network. */
-class PrivacyActivity : Activity() {
+/** A title bar with a way back over a long text, readable without a network. */
+abstract class TextPage(private val name: Int) : Activity() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         useAppLanguage()
@@ -36,7 +37,7 @@ class PrivacyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val back = iconButton(R.drawable.ic_back, R.string.back) { finish() }
-        val title = label(getString(R.string.privacy), 22f).bold()
+        val title = label(getString(name), 22f).bold()
         if (Build.VERSION.SDK_INT >= 28) title.isAccessibilityHeading = true
         val bar = row(back, title)
         bar.setPadding(dp(8), dp(4), dp(8), dp(4))
@@ -45,15 +46,7 @@ class PrivacyActivity : Activity() {
 
         val content = column()
         content.setPadding(dp(20), dp(8), dp(20), dp(24))
-        val text = label(getString(R.string.privacy_text), 15f)
-        text.setTextIsSelectable(true)
-        content.addView(text, linear(MATCH, WRAP))
-        if (PRIVACY_URL.isNotEmpty()) {
-            val link = label(PRIVACY_URL, 15f, accent)
-            link.minHeight = dp(48)
-            link.setOnClickListener { openWeb() }
-            content.addView(link, linear(MATCH, WRAP).margins(top = dp(16)))
-        }
+        fill(content)
         val scroll = ScrollView(this)
         scroll.addView(content)
 
@@ -65,6 +58,27 @@ class PrivacyActivity : Activity() {
         setContentView(root)
     }
 
+    protected abstract fun fill(content: LinearLayout)
+
+    protected fun paragraph(content: LinearLayout, value: CharSequence) {
+        val text = label(value, 15f)
+        text.setTextIsSelectable(true)
+        content.addView(text, linear(MATCH, WRAP))
+    }
+}
+
+/** The privacy policy. */
+class PrivacyActivity : TextPage(R.string.privacy) {
+    override fun fill(content: LinearLayout) {
+        paragraph(content, getString(R.string.privacy_text))
+        if (PRIVACY_URL.isNotEmpty()) {
+            val link = label(PRIVACY_URL, 15f, accent)
+            link.minHeight = dp(48)
+            link.setOnClickListener { openWeb() }
+            content.addView(link, linear(MATCH, WRAP).margins(top = dp(16)))
+        }
+    }
+
     /** The browser opens the page: the app itself has no network permission. */
     private fun openWeb() {
         try {
@@ -72,5 +86,13 @@ class PrivacyActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             // No browser: the text above is the policy.
         }
+    }
+}
+
+/** The libraries shipped inside the app and the licence they come under. */
+class LicensesActivity : TextPage(R.string.licenses) {
+    override fun fill(content: LinearLayout) {
+        // Licence texts stay in English, as their authors wrote them.
+        paragraph(content, resources.openRawResource(R.raw.licenses).bufferedReader().use { it.readText() })
     }
 }

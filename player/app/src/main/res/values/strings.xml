@@ -305,5 +305,6 @@
     </string-array>
 
     <string name="privacy">Privacy policy</string>
+    <string name="licenses">Licences</string>
     <string name="privacy_text">One More plays the videos you have on your own device. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app does not use the network.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose. While the sleep timer is ending, the motion sensor may be used to notice a shake; nothing is recorded.\n\nWhat the app stores on the device: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, preview images, and a text report if the app crashes. A frame or clip you save goes to your Pictures or Movies folder.\n\nWhen data leaves the device: only when you do it yourself, for example by sharing a clip or a crash report with an app you choose. The backup service of your device (such as Google backup) may copy the app\'s data under its own terms; you control it in the system settings.\n\nDeleting data: deleting the app removes its stored data. Saved frames and clips stay with your other files. You can withdraw access to videos in the system settings at any time.</string>
 </resources>

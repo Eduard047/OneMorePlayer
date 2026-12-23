@@ -106,6 +106,25 @@ class ExoPlayerEngineTest {
         engine.release()
     }
 
+    /** Made with ffmpeg: H.264 and SubRip marked both default and forced. */
+    @Test
+    fun aSubtitleTheFileMarksAsDefaultStaysOffUntilAskedFor() {
+        val (engine, events) = open(file("subdef.mkv"))
+        fun text() = engine.tracks().single { it.kind == TrackKind.TEXT }
+        waitFor { engine.tracks().any { it.kind == TrackKind.TEXT } }
+        waitFor { false }
+        assertEquals(null, events.error)
+        assertTrue(text().isDefault)
+        assertTrue(!text().selected)
+        engine.selectTrack(TrackKind.TEXT, text().id)
+        waitFor { text().selected }
+        assertTrue(text().selected)
+        engine.selectTrack(TrackKind.TEXT, null)
+        waitFor { !text().selected }
+        assertTrue(!text().selected)
+        engine.release()
+    }
+
     /**
      * There are no codecs here, so which track gets selected cannot be asserted; only that the calls
      * of the recovery path are accepted by the real player and undone for the next file.

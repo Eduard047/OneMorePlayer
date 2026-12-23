@@ -149,6 +149,7 @@ class SettingsActivity : Activity() {
         if (version != null) line(getString(R.string.about_version, version), 13f, getColor(R.color.text_secondary))
         report()
         link(R.string.privacy) { startActivity(Intent(this, PrivacyActivity::class.java)) }
+        link(R.string.licenses) { startActivity(Intent(this, LicensesActivity::class.java)) }
     }
 
     private fun link(name: Int, open: () -> Unit) {

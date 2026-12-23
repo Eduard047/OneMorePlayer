@@ -75,6 +75,10 @@
             android:name=".ui.settings.PrivacyActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.settings.LicensesActivity"
+            android:exported="false" />
+
         <service
             android:name=".playback.PlaybackService"
             android:exported="false"
