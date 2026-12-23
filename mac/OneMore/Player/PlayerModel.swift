@@ -98,6 +98,9 @@ final class PlayerModel: ObservableObject {
     var returnTarget: Double?
     var recapPosition: Double?
     var introStart: Double?
+    private var outputWatch: OutputWatch?
+    /// Плашка с одним действием: «Вернуть» закладку, «Конец заставки здесь».
+    @Published var actionNotice: ActionNotice?
     var introSkipper = IntroSkipper()
     private var dragOrigin: Double?
     private var mouse = NSPoint.zero
@@ -113,7 +116,7 @@ final class PlayerModel: ObservableObject {
     private var replayEnabledSubtitle = false
     private(set) var timeline: SubtitleTimeline?
     private var queueInfo = PlayQueue.around("", in: [])
-    private var baseSpeed = 1.0
+    @Published private(set) var baseSpeed = 1.0
     private var badgeEnd = 0.0, flashEnd = 0.0, countdownEnd = 0.0, lastSave = 0.0
     private var zoom = 1.0
     private(set) var generation = 0
@@ -146,6 +149,7 @@ final class PlayerModel: ObservableObject {
         subtitleBox = defaults.bool(forKey: "subtitleBox")
         applySubtitleLook()
         engine.onEvent = { [weak self] event in self?.handle(event) }
+        outputWatch = OutputWatch { [weak self] in self?.pause() }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -357,6 +361,7 @@ final class PlayerModel: ObservableObject {
         tickSleep()
         if seekBadge != nil && time >= badgeEnd { seekBadge = nil }
         if flashText != nil && time >= flashEnd { flashText = nil }
+        if let end = actionNotice?.end, time >= end { actionNotice = nil }
         if savedFile != nil && time >= savedEnd { savedFile = nil }
         if var card = nextCard, let shown = card.secondsLeft {
             let left = Int((countdownEnd - time).rounded(.up))
@@ -401,6 +406,12 @@ final class PlayerModel: ObservableObject {
     func togglePanel() { mutatePanel { $0.toggle(now: now) } }
     func holdPanel() { mutatePanel { $0.hold() } }
     func releasePanel() { mutatePanel { $0.release(now: now) } }
+
+    /// Плашка с действием важнее прежней всплывающей строки: иначе та её закрывает.
+    func offer(_ notice: ActionNotice) {
+        flashText = nil
+        actionNotice = notice
+    }
 
     func flash(_ text: String, seconds: Double = 1.5) {
         flashText = text

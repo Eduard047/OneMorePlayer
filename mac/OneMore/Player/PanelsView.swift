@@ -179,6 +179,9 @@ private struct ListCard<Rows: View>: View {
                         .onChange(of: target) { _, id in proxy.scrollTo(id) }
                 }
             }
+            if model.overlay == .marks, let notice = model.actionNotice {
+                ActionNoticeView(model: model, notice: notice).padding(.horizontal, 8).padding(.top, 4)
+            }
         }
         .padding(.bottom, 6)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.11).opacity(0.98)))
@@ -283,7 +286,9 @@ private struct MoreRows: View {
     var body: some View {
         ForEach(Array(model.moreItems.enumerated()), id: \.element) { index, item in
             let on = item == .night && model.nightSound || item == .silence && model.skipSilence || item == .sleep && model.sleep.isOn
-            PanelRow(model: model, index: index, text: item.name + (on ? "  ✓" : ""), key: item.action.map { KeyMap.binding($0).label })
+            // Всплывающая строка под панелью не видна, скорость показывает сама строка.
+            let speed = item == .slower || item == .faster ? "  \(TimeFormat.speed(model.baseSpeed, locale: appLocale))" : ""
+            PanelRow(model: model, index: index, text: item.name + speed + (on ? "  ✓" : ""), key: item.action.map { KeyMap.binding($0).label })
         }
     }
 }

@@ -34,6 +34,39 @@ struct NoticeView: View {
     }
 }
 
+/// Действие, которое предлагается после шага человека. end == nil: ждёт, пока не закроют.
+struct ActionNotice {
+    let text: String
+    let button: String
+    var key: String?
+    let end: Double?
+    let action: () -> Void
+}
+
+struct ActionNoticeView: View {
+    @ObservedObject var model: PlayerModel
+    let notice: ActionNotice
+
+    var body: some View {
+        HStack(spacing: 10) {
+            // В мини-окне помещается только сама кнопка.
+            if !model.compact { Text(notice.text).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+            Button(action: notice.action) {
+                HStack(spacing: 6) {
+                    Text(notice.button).lineLimit(1)
+                    // В мини-окне клавиши не помещаются.
+                    if let key = notice.key, !model.compact { KeyCap(text: key, height: 18, font: 11) }
+                }
+            }
+            .buttonStyle(AccentButton())
+            .fixedSize()
+            CloseButton { model.actionNotice = nil }
+        }
+        .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 18).fill(Color.black.opacity(0.85)))
+    }
+}
+
 struct SleepRows: View {
     @ObservedObject var model: PlayerModel
     static let modes: [SleepTimer.Mode] = [.off] + SleepTimer.choices.map { .minutes($0) } + [.endOfVideo]

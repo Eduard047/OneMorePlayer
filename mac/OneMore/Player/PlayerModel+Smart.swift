@@ -153,7 +153,9 @@ extension PlayerModel {
         guard ready else { return }
         userTouched()
         introStart = position
-        flash(L("flash.introStart", TimeFormat.clock(position)), seconds: 3)
+        // Отметка в один заход: конец ставится из этой же плашки, она ждёт.
+        offer(ActionNotice(text: L("flash.introStart", TimeFormat.clock(position)), button: L("key.introEnd"),
+                           key: KeyMap.binding(.introEnd).label, end: nil) { [weak self] in self?.markIntroEnd() })
     }
 
     func markIntroEnd() {
@@ -164,6 +166,7 @@ extension PlayerModel {
             return
         }
         introStart = nil
+        actionNotice = nil
         intro = marker
         // Только что отмеченная заставка сама не перепрыгивается.
         introSkipper = IntroSkipper()

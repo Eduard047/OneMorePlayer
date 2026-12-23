@@ -16,6 +16,7 @@ enum MoreItem: String, CaseIterable {
 extension PlayerModel {
     func resetFeatures() {
         closeOverlay()
+        actionNotice = nil
         mapImages = [:]
         bookmarks = []
         pointA = nil
@@ -227,10 +228,20 @@ extension PlayerModel {
 
     func removeBookmark(_ index: Int) {
         guard let url, bookmarks.indices.contains(index) else { return }
-        bookmarks.remove(at: index)
+        let time = bookmarks.remove(at: index)
         store.update(url.path) { $0.bookmarks = bookmarks }
         store.save()
         overlayIndex = min(overlayIndex, Self.markRows + bookmarks.count - 1)
+        offer(ActionNotice(text: L("notice.bookmarkRemoved", TimeFormat.clock(time)), button: L("notice.undo"),
+                           end: now + 6) { [weak self] in self?.restoreBookmark(time, path: url.path) })
+    }
+
+    func restoreBookmark(_ time: Double, path: String) {
+        actionNotice = nil
+        guard url?.path == path, !bookmarks.contains(time) else { return }
+        bookmarks = (bookmarks + [time]).sorted()
+        store.update(path) { $0.bookmarks = bookmarks }
+        store.save()
     }
 
     private func applyLoop() {

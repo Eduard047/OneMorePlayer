@@ -30,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if SeekTest.runIfAsked(arguments, extra: extra) { return }
         if arguments.contains("--mute") { extra.append(("mute", "yes")) }
+        let probe = ProcessInfo.processInfo.environment["OM_LAUNCH_PROBE"] != nil
+        if probe { extra.append(("mute", "yes")); storeURL = SelfTest.directory.appendingPathComponent("probe.json") }
         let selftest = arguments.first == "--selftest" || arguments.first == "--store"
         if selftest {
             arguments.removeFirst()
@@ -42,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         var defaults = UserDefaults.standard
         var remembersFrame = true
 #if DEBUG
+        if probe { defaults = SelfTest.defaults(); remembersFrame = false }
         if selftest {
             defaults = SelfTest.defaults()
             remembersFrame = false
@@ -73,6 +76,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 #if DEBUG
         if selftest {
             SelfTest(model: model, controller: controller, path: file?.path ?? "", showTutorial: arguments.contains("--tutorial")).start()
+            return
+        }
+#endif
+#if DEBUG
+        if probe {
+            func stamp(_ name: String) { print("PROBE \(name) \(Date().timeIntervalSince1970)"); fflush(stdout) }
+            stamp("launched")
+            controller.window.orderBack(nil)
+            stamp("window")
+            if let file { model.open(file) }
+            Task {
+                while model.engine.currentTime < 0.05 { try? await Task.sleep(nanoseconds: 20_000_000) }
+                stamp("playing")
+                NSApp.terminate(nil)
+            }
             return
         }
 #endif

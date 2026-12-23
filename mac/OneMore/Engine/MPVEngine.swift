@@ -209,5 +209,9 @@ final class MPVEngine: PlayerEngine {
 
     func selectAudio(_ id: Int) { core?.set("aid", String(id)) }
     func selectSubtitle(_ id: Int?) { core?.set("sid", id.map(String.init) ?? "no") }
-    func addSubtitle(_ url: URL) { core?.command(["sub-add", url.path, "select"]) }
+    /// В очереди чтения и с ожиданием: следующий tracks() уже видит новую дорожку.
+    func addSubtitle(_ url: URL) {
+        guard let core else { return }
+        reader.async { core.commandSync(["sub-add", url.path, "select"]) }
+    }
 }

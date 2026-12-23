@@ -398,19 +398,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intro starts at %@. Now mark the end of the intro"
+            "value" : "Intro starts at %@"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Начало заставки %@. Теперь отметьте конец заставки"
+            "value" : "Начало заставки %@"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Початок заставки %@. Тепер позначте кінець заставки"
+            "value" : "Початок заставки %@"
           }
         }
       }
@@ -726,7 +726,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Продолжаем с %@"
+            "value" : "Продолжено с %@"
           }
         },
         "uk" : {
@@ -2922,6 +2922,29 @@
         }
       }
     },
+    "notice.bookmarkRemoved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bookmark %@ removed"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладка %@ удалена"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закладку %@ видалено"
+          }
+        }
+      }
+    },
     "notice.return" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2987,6 +3010,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Повернутися туди"
+          }
+        }
+      }
+    },
+    "notice.undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вернуть"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повернути"
           }
         }
       }
@@ -3589,6 +3635,28 @@
         }
       }
     },
+    "privacy.text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More plays the videos you have on your own Mac. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app does not use the network.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose.\n\nWhat the app stores on your Mac: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, and preview images. A frame or clip you save goes to your Pictures or Movies folder.\n\nWhen data leaves your Mac: only when you do it yourself, for example by sharing a clip with an app you choose. A backup service such as Time Machine may copy the app’s data under its own terms; you control it in System Settings.\n\nDeleting data: some settings files can remain in your Library folder after you delete the app, until you delete them. Saved frames and clips stay with your other files. You can withdraw access to folders in System Settings at any time."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More проигрывает видео, которые лежат на вашем Mac. Мы не собираем, не отправляем, не продаём и не передаём личные данные. Здесь нет учётной записи, рекламы, статистики и слежки. Приложение не выходит в сеть.\n\nЧто приложение читает: только видео, папки и файлы субтитров, которые вы разрешили или выбрали.\n\nЧто хранится на Mac: место остановки в каждом видео, закладки, отметки заставки, настройки, выбранные субтитры и дорожки, картинки предпросмотра. Сохранённый кадр или отрезок попадает в «Изображения» или «Фильмы».\n\nКогда данные покидают Mac: только по вашему действию, например когда вы сами отправляете отрезок. Резервное копирование (например, Time Machine) может копировать данные приложения по своим правилам; оно настраивается в системе.\n\nУдаление данных: после удаления приложения часть настроек может остаться в папке «Библиотека», пока вы их не удалите. Сохранённые кадры и отрезки остаются среди ваших файлов. Доступ к папкам можно отозвать в настройках системы."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More відтворює відео, що є на вашому Mac. Ми не збираємо, не надсилаємо, не продаємо й не передаємо особисті дані. Тут немає облікового запису, реклами, статистики та стеження. Застосунок не виходить у мережу.\n\nЩо застосунок читає: лише відео, папки та файли субтитрів, які ви дозволили чи вибрали.\n\nЩо зберігається на Mac: місце зупинки в кожному відео, закладки, позначки заставки, налаштування, вибрані субтитри та доріжки, зображення попереднього перегляду. Збережений кадр чи уривок потрапляє до «Зображень» або «Фільмів».\n\nКоли дані залишають Mac: лише з вашої дії, наприклад коли ви самі надсилаєте уривок. Резервне копіювання (наприклад, Time Machine) може копіювати дані застосунку за власними правилами; воно налаштовується в системі.\n\nВидалення даних: після видалення застосунку частина налаштувань може лишитися в папці «Бібліотека», доки ви їх не приберете. Збережені кадри та уривки лишаються серед ваших файлів. Доступ до папок можна відкликати в налаштуваннях системи."
+          }
+        }
+      }
+    },
     "seek.seconds" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3723,6 +3791,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ліцензії"
+          }
+        }
+      }
+    },
+    "settings.privacy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфиденциальность"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфіденційність"
           }
         }
       }
@@ -4206,50 +4296,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисніть ↑, щоб зробити гучніше, до 200 %.\nКлавіша ↓ робить тихіше."
-          }
-        }
-      }
-    },
-    "settings.privacy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Privacy policy"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Конфиденциальность"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Конфіденційність"
-          }
-        }
-      }
-    },
-    "privacy.text" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One More plays the videos you have on your own Mac. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app does not use the network.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose.\n\nWhat the app stores on your Mac: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, and preview images. A frame or clip you save goes to your Pictures or Movies folder.\n\nWhen data leaves your Mac: only when you do it yourself, for example by sharing a clip with an app you choose. A backup service such as Time Machine may copy the app’s data under its own terms; you control it in System Settings.\n\nDeleting data: some settings files can remain in your Library folder after you delete the app, until you delete them. Saved frames and clips stay with your other files. You can withdraw access to folders in System Settings at any time."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One More проигрывает видео, которые лежат на вашем Mac. Мы не собираем, не отправляем, не продаём и не передаём личные данные. Здесь нет учётной записи, рекламы, статистики и слежки. Приложение не выходит в сеть.\n\nЧто приложение читает: только видео, папки и файлы субтитров, которые вы разрешили или выбрали.\n\nЧто хранится на Mac: место остановки в каждом видео, закладки, отметки заставки, настройки, выбранные субтитры и дорожки, картинки предпросмотра. Сохранённый кадр или отрезок попадает в «Изображения» или «Фильмы».\n\nКогда данные покидают Mac: только по вашему действию, например когда вы сами отправляете отрезок. Резервное копирование (например, Time Machine) может копировать данные приложения по своим правилам; оно настраивается в системе.\n\nУдаление данных: после удаления приложения часть настроек может остаться в папке «Библиотека», пока вы их не удалите. Сохранённые кадры и отрезки остаются среди ваших файлов. Доступ к папкам можно отозвать в настройках системы."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "One More відтворює відео, що є на вашому Mac. Ми не збираємо, не надсилаємо, не продаємо й не передаємо особисті дані. Тут немає облікового запису, реклами, статистики та стеження. Застосунок не виходить у мережу.\n\nЩо застосунок читає: лише відео, папки та файли субтитрів, які ви дозволили чи вибрали.\n\nЩо зберігається на Mac: місце зупинки в кожному відео, закладки, позначки заставки, налаштування, вибрані субтитри та доріжки, зображення попереднього перегляду. Збережений кадр чи уривок потрапляє до «Зображень» або «Фільмів».\n\nКоли дані залишають Mac: лише з вашої дії, наприклад коли ви самі надсилаєте уривок. Резервне копіювання (наприклад, Time Machine) може копіювати дані застосунку за власними правилами; воно налаштовується в системі.\n\nВидалення даних: після видалення застосунку частина налаштувань може лишитися в папці «Бібліотека», доки ви їх не приберете. Збережені кадри та уривки лишаються серед ваших файлів. Доступ до папок можна відкликати в налаштуваннях системи."
           }
         }
       }

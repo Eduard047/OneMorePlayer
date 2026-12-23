@@ -18,9 +18,18 @@ struct PlayerView: View {
             if model.panel.isVisible && model.url != nil && model.tutorial == nil && !model.locked {
                 if model.compact { CompactControls(model: model) } else { ControlsView(model: model) }
             }
-            if let kind = model.banners.current, model.url != nil, model.flashText == nil, model.overlay == nil,
+            if let kind = model.banners.current, model.url != nil, model.flashText == nil, model.overlay == nil, model.actionNotice == nil,
                model.tutorial == nil, !model.locked, !model.compact, model.errorText == nil, model.nextCard == nil {
                 NoticeView(model: model, kind: kind)
+            }
+            // В списке закладок плашка стоит внутри карточки, поверх панелей она не рисуется.
+            if let notice = model.actionNotice, model.url != nil, model.flashText == nil, model.overlay == nil,
+               model.tutorial == nil, !model.locked, model.errorText == nil, model.nextCard == nil {
+                VStack {
+                    ActionNoticeView(model: model, notice: notice)
+                        .padding(.horizontal, 16).padding(.top, model.compact ? 8 : 48)
+                    Spacer()
+                }
             }
             cards
             if let overlay = model.overlay { OverlayView(model: model, overlay: overlay) }
@@ -90,7 +99,8 @@ struct PlayerView: View {
             }
             .allowsHitTesting(false)
         }
-        if let text = model.flashText {
+        // Всплывающая строка не ложится на открытую панель.
+        if let text = model.flashText, model.overlay == nil {
             VStack {
                 Text(text)
                     .padding(.horizontal, 16).padding(.vertical, 8)

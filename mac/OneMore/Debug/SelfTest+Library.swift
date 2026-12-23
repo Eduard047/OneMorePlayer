@@ -150,6 +150,15 @@ extension SelfTest {
         for _ in 0..<5 { await press(125) }
         await press(51)
         check("⌫ removes bookmark", model.bookmarks.count == 1, model.bookmarks)
+        let undo = model.actionNotice
+        undo?.action()
+        check("deleted bookmark offers «Вернуть» and comes back", undo != nil && model.bookmarks.count == 2 && model.store.state(file.path).bookmarks.count == 2 && model.actionNotice == nil, model.bookmarks)
+        model.removeBookmark(1)
+        model.actionNotice = nil
+        model.markIntroStart()
+        check("intro start offers its end", model.actionNotice?.button == L("key.introEnd") && model.actionNotice?.end == nil, model.actionNotice?.text ?? "nil")
+        model.actionNotice = nil
+        model.introStart = nil
         await press(53)
 
         // Повтор отрезка: две секунды по кругу.

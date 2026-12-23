@@ -18,6 +18,7 @@ final class SelfTest {
     var window: NSWindow { controller.window }
     private var failures = 0, checks = 0, fullScreenCalls = 0
     private var realFullScreen: (() -> Void)?
+    private var activity: NSObjectProtocol?
     var shots: [(String, CGImage)] = []
     private var number = 0
 
@@ -98,7 +99,7 @@ final class SelfTest {
     }
 
     /// Ожидаемое положение после нажатий; серия прошлой проверки уже закончилась.
-    private func expect(_ name: String, delta: Double, _ input: () -> Void) async {
+    func expect(_ name: String, delta: Double, _ input: () -> Void) async {
         await sleep(SeekAccumulator.window + 0.1)
         await settle()
         let before = model.engine.currentTime
@@ -127,8 +128,9 @@ final class SelfTest {
 
     func start() {
         window.setFrame(NSRect(x: 40, y: 80, width: 720, height: 405), display: true)
-        window.level = .floating
-        window.orderFrontRegardless()
+        // Позади чужих окон: прогон не мешает тому, кто за компьютером.
+        window.orderBack(nil)
+        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "selftest")
         realFullScreen = model.onToggleFullScreen
         model.onToggleFullScreen = { [weak self] in self?.fullScreenCalls += 1 }
         // AppKit сам пишет настройки диалога открытия: в конце возвращаем всё как было.
@@ -144,11 +146,13 @@ final class SelfTest {
         }
         Task {
             await run()
+            if !CommandLine.arguments.contains("pass3") && !CommandLine.arguments.contains("smart") { await pass3() }
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
             sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-subtitles") || $0.0.hasPrefix("s5b-small-") }, columns: 3, name: "sheet5.png")
             sheet(shots.filter { $0.0.hasPrefix("s45-") }, columns: 3, name: "sheet3.png")
+            sheet(shots.filter { $0.0.hasPrefix("p3-") }, columns: 4, name: "sheet7.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)
             UserDefaults.standard.setPersistentDomain(saved, forName: domain)
@@ -159,6 +163,7 @@ final class SelfTest {
     private func run() async {
         // «--only smart»: только проверки этапа 5b.
         if CommandLine.arguments.contains("smart") { await stage5b(); return }
+        if CommandLine.arguments.contains("pass3") { await pass3(); return }
         model.open(file)
         await wait { model.duration > 0 && model.isPlaying }
         check("open", model.duration > 90 && model.isPlaying, "длина \(model.duration)")
@@ -439,7 +444,7 @@ final class SelfTest {
         let top = window.level
         key(17, .command); await sleep(0.4)
         check("Cmd+T on top", top == .floating && window.level == .normal, "\(top.rawValue) -> \(window.level.rawValue)")
-        window.level = .floating
+        window.level = .normal
 
         model.open(file)
         await wait { model.title == file.lastPathComponent && model.duration > 90 }
@@ -454,6 +459,8 @@ final class SelfTest {
               "панель \(model.panel.isVisible), идёт \(model.isPlaying), заголовок \(shown) -> \(controller.titleAlpha), курсор спрятан \(hides)")
         model.pause()
 
+        // Настоящий полный экран занимает весь монитор: только по просьбе.
+        guard CommandLine.arguments.contains("--fullscreen") else { print("SELFTEST ПРОПУСК real full screen"); return }
         model.onToggleFullScreen = realFullScreen
         let normal = window.frame
         var entered: Date?, exited: Date?
