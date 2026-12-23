@@ -27,6 +27,7 @@ final class AVPlayerEngine: PlayerEngine {
     private var generation = 0
     private var audioGroup: AVMediaSelectionGroup?
     private var subtitleGroup: AVMediaSelectionGroup?
+    private var subtitlesSettled = false
     private var nightContexts: [NightSoundContext] = []
 
     private(set) var duration = 0.0
@@ -133,6 +134,7 @@ final class AVPlayerEngine: PlayerEngine {
         endObservers = []
         player.replaceCurrentItem(with: nil)
         item = nil
+        subtitlesSettled = false
         duration = 0
         requestedTime = 0
         scheduler.reset()
@@ -236,6 +238,10 @@ final class AVPlayerEngine: PlayerEngine {
         guard current == generation else { return TrackList() }
         audioGroup = audio
         subtitleGroup = legible
+        if let legible, !subtitlesSettled {
+            subtitlesSettled = true
+            silenceSubtitles(item, legible)
+        }
         var list = TrackList()
         let locale = AppLanguage.locale
         if let group = audioGroup {
@@ -268,6 +274,18 @@ final class AVPlayerEngine: PlayerEngine {
             item.select(nil, in: group)
         }
     }
+
+    /// Дорожка с пометкой «по умолчанию» в MP4 и MOV не показывается сама, пока её не выберут.
+    /// Кроме случая, когда зритель включил субтитры в настройках системы, и дорожки из одних форсированных.
+    private func silenceSubtitles(_ item: AVPlayerItem, _ group: AVMediaSelectionGroup) {
+        guard !UIAccessibility.isClosedCaptioningEnabled else { return }
+        let chosen = item.currentMediaSelection.selectedMediaOption(in: group)
+        guard chosen?.hasMediaCharacteristic(.containsOnlyForcedSubtitles) != true else { return }
+        // Явный выбор «без субтитров» снимает и автоматический выбор системы.
+        item.select(nil, in: group)
+    }
+
+    func setControlsCover(_ points: Double) {}
 
     var clipAudioTrack: Int32? {
         // Выбор дорожки включает и выключает AVPlayerItemTrack.

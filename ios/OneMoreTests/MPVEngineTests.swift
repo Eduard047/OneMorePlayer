@@ -202,6 +202,11 @@ final class MPVContentTests: XCTestCase {
         }
     }
 
+    func testClipNeedsRoom() {
+        XCTAssertNil(ClipExporter.shortage(fileSize: 1_000_000_000, part: 0.1, free: 200_000_000))
+        XCTAssertEqual(ClipExporter.shortage(fileSize: 1_000_000_000, part: 0.5, free: 200_000_000), 570_000_000)
+    }
+
     func testBrokenFilesFailInsteadOfHanging() async throws {
         for name in ["garbage.mkv", "truncated.mkv"] {
             let (engine, log) = try start(name)

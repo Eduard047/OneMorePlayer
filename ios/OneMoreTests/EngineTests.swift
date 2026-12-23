@@ -64,6 +64,49 @@ final class EngineTests: XCTestCase {
         XCTAssertGreaterThan(engine.currentTime, 0.5)
     }
 
+    /// MP4 с дорожкой mov_text «по умолчанию»: сама она не включается, а выбранная работает.
+    func testDefaultSubtitleTrackStaysOff() async throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Media/default-sub.mp4")
+
+        // Что делает сам AVPlayer, без нашего движка: только для отчёта.
+        let asset = AVURLAsset(url: url)
+        let item = AVPlayerItem(asset: asset)
+        let player = AVPlayer(playerItem: item)
+        for _ in 0..<100 where item.status != .readyToPlay { try await Task.sleep(nanoseconds: 100_000_000) }
+        let loaded = try await asset.loadMediaSelectionGroup(for: .legible)
+        let group = try XCTUnwrap(loaded)
+        let raw = item.currentMediaSelection.selectedMediaOption(in: group)?.displayName ?? "none"
+        print("AVPLAYER_DEFAULT_SUBTITLE=\(raw)")
+        player.replaceCurrentItem(with: nil)
+
+        let engine = AVPlayerEngine()
+        defer { engine.shutdown() }
+        let ready = expectation(description: "ready")
+        var done = false
+        engine.onEvent = { event in
+            if case .ready = event, !done {
+                done = true
+                ready.fulfill()
+            }
+        }
+        engine.load(.url(url))
+        await fulfillment(of: [ready], timeout: 20)
+        let list = await engine.tracks()
+        XCTAssertFalse(list.subtitles.isEmpty) // AVFoundation добавляет и «форсированный» вариант дорожки
+        XCTAssertNil(list.selectedSubtitle)
+        engine.play()
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let later = await engine.tracks()
+        XCTAssertNil(later.selectedSubtitle, "система включила дорожку сама")
+        engine.selectSubtitle(0)
+        let chosen = await engine.tracks()
+        XCTAssertEqual(chosen.selectedSubtitle, 0)
+        engine.selectSubtitle(nil)
+        let off = await engine.tracks()
+        XCTAssertNil(off.selectedSubtitle)
+    }
+
     func testClipExport() async throws {
         let url = try await ClipExporter.export(AVURLAsset(url: try sampleURL()), from: 10, to: 20, name: "sample.mp4")
         defer { try? FileManager.default.removeItem(at: url) }

@@ -104,14 +104,7 @@ struct MoreSheet: View {
             .disabled(model.clipState == .working)
             if model.abLoop.isComplete { clip }
             Button("Добавить закладку") { model.addBookmark() }
-            ForEach(model.bookmarks, id: \.self) { mark in
-                Button("Закладка \(TimeFormat.clock(mark))") {
-                    model.userTouched()
-                    model.sheet = nil
-                    model.userSeek(to: mark)
-                }
-            }
-            .onDelete { model.removeBookmarks(at: $0) }
+            bookmarkRows
             if let folder = model.folderKey, folder != VideoItem.photosFolderKey {
                 Button("Заставка начинается здесь") { model.markIntroStart() }
                 Button("Заставка кончается здесь") { model.markIntroEnd() }
@@ -130,6 +123,31 @@ struct MoreSheet: View {
         } footer: {
             Text("A и B повторяют отрезок, его же можно вырезать. Закладку удаляют смахиванием.")
         }
+    }
+
+    /// Удалённая только что стоит строкой на своём месте, пока её можно вернуть.
+    private var bookmarkRows: some View {
+        let deleted = model.deletedBookmark.flatMap { model.bookmarks.contains($0) ? nil : $0 }
+        let rows = (model.bookmarks + [deleted].compactMap { $0 }).sorted()
+        return ForEach(rows, id: \.self) { mark in
+            if mark == deleted {
+                HStack {
+                    Text("Закладка \(TimeFormat.clock(mark)) удалена").foregroundColor(.secondary)
+                    Spacer()
+                    Button("Вернуть") { model.restoreBookmark() }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("more.undo")
+                }
+                .deleteDisabled(true)
+            } else {
+                Button("Закладка \(TimeFormat.clock(mark))") {
+                    model.userTouched()
+                    model.sheet = nil
+                    model.userSeek(to: mark)
+                }
+            }
+        }
+        .onDelete { offsets in offsets.map { rows[$0] }.forEach(model.removeBookmark) }
     }
 
     @ViewBuilder
@@ -181,10 +199,12 @@ struct MoreSheet: View {
                 Toggle("Пропускать тишину", isOn: Binding(get: { settings.skipSilence },
                                                    set: { _ in model.toggleSkipSilence() }))
                 if settings.skipSilence { silenceStatus }
-                if model.timeline != nil {
-                    Button("Поиск по репликам") {
-                        model.userTouched()
+                Button("Поиск по репликам") {
+                    model.userTouched()
+                    if model.timeline != nil {
                         model.sheet = .lineSearch
+                    } else {
+                        model.flash(String(localized: "Сначала откройте файл субтитров"), seconds: 3)
                     }
                 }
                 if pip.isPossible {

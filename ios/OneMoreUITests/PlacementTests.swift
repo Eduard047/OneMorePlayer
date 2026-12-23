@@ -1,6 +1,16 @@
 import UIKit
 import XCTest
 
+/// XCTest после каждого теста ждёт системную службу отчётов о сбоях, а когда она занята, по пять минут.
+/// С TEST_RUNNER_SKIP_CRASH_WAIT=1 не ждём. Упавшее приложение тест всё равно заметит: элементов на экране не будет.
+let skipCrashReportWait: Void = {
+    let name = NSSelectorFromString("waitForPendingCrashReports")
+    guard ProcessInfo.processInfo.environment["SKIP_CRASH_WAIT"] == "1",
+          let method = class_getClassMethod(XCTestCase.self, name) else { return }
+    let nothing: @convention(block) (AnyObject) -> Void = { _ in }
+    method_setImplementation(method, imp_implementationWithBlock(nothing))
+}()
+
 /// Где на экране оказалась картинка: цвета углов и метки в центре берутся из снимка экрана.
 /// Клипы в Media: серый фон, углы красный, зелёный, синий, жёлтый, в центре белый.
 /// Только симулятор: приложение читает клипы по пути на Mac.
@@ -10,6 +20,7 @@ final class PlacementTests: XCTestCase {
     private let wide = 16.0 / 9, tall = 9.0 / 16
 
     override func setUp() async throws {
+        skipCrashReportWait
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
@@ -228,6 +239,7 @@ final class MPVUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() async throws {
+        skipCrashReportWait
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
@@ -348,6 +360,61 @@ final class MPVUITests: XCTestCase {
         turn()
     }
 
+    /// Удалённую закладку несколько секунд можно вернуть; без файла субтитров поиск объясняет, что нужно.
+    func testBookmarkUndo() {
+        open("subs.mkv")
+        sheet("player.more")
+        let add = app.buttons["Add a bookmark"].firstMatch
+        scroll(to: add)
+        add.tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Bookmark 0:")).firstMatch
+        scroll(to: row)
+        let name = row.label
+        row.swipeLeft()
+        let delete = app.buttons["Delete"].firstMatch
+        if delete.waitForExistence(timeout: 1) { delete.tap() }
+        let undo = element("more.undo")
+        XCTAssertTrue(undo.waitForExistence(timeout: 2), "нет «Вернуть»")
+        keep("bookmark-deleted")
+        XCTAssertTrue(app.staticTexts["\(name) deleted"].exists)
+        undo.tap()
+        XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 2), "закладка не вернулась")
+        XCTAssertFalse(undo.exists)
+        keep("bookmark-restored")
+        openExtra()
+        let search = app.buttons["Search the lines"].firstMatch
+        scroll(to: search)
+        search.tap()
+        XCTAssertTrue(app.staticTexts["Open a subtitle file first"].waitForExistence(timeout: 2))
+        keep("lines-need-file")
+    }
+
+    /// Заставку отмечают в один заход: конец ставится из плашки на видео.
+    func testIntroInOneGo() {
+        open("subs.mkv")
+        sheet("player.more")
+        let start = app.buttons["Intro starts here"].firstMatch
+        scroll(to: start)
+        start.tap()
+        let end = app.buttons["Intro ends here"].firstMatch
+        XCTAssertTrue(end.waitForExistence(timeout: 3), "нет плашки")
+        XCTAssertFalse(app.buttons["more.done"].exists, "шторка не закрылась")
+        for round in ["upright", "turned"] {
+            panel()
+            keep("intro-\(round)-panel")
+            let button = element("player.playPause").frame
+            XCTAssertFalse(end.frame.intersects(button), "\(round): плашка \(end.frame), пауза \(button), экран \(app.frame)")
+            XCTAssertLessThanOrEqual(end.frame.maxY, element("player.timeCurrent").frame.minY + 1, round)
+            if round == "upright" { turn() }
+        }
+        turn()
+        pause(4)
+        XCTAssertTrue(end.exists, "плашка пропала сама")
+        end.tap()
+        XCTAssertFalse(end.waitForExistence(timeout: 2))
+        keep("intro-marked")
+    }
+
     /// «Что он сказал?» в MKV: назад к реплике, субтитры на время повтора, потом снова без них.
     func testSayAgain() {
         open("subs.mkv")
@@ -368,6 +435,123 @@ final class MPVUITests: XCTestCase {
 
     private func seconds(_ label: String) -> Int {
         label.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 }
+    }
+
+    /// Субтитры-картинки (PGS, DVD) рисует mpv: в кадре у них пурпурная плашка, сам кадр серый.
+    func testPictureSubtitles() {
+        open("pictures.mkv")
+        panel()
+        element("player.playPause").tap()
+        XCTAssertNil(plate("off"), "картинки включились сами")
+
+        choose("Pictures PGS")
+        inside(plate("pgs-portrait"), "PGS")
+        panel()
+        inside(plate("pgs-panel"), "PGS с панелью")
+        for name in ["Pictures DVD"] {
+            choose(name)
+            XCTAssertNotNil(plate(name), name)
+        }
+
+        // Текст и картинки по очереди: вместе и остатком их не бывает.
+        choose("Text")
+        XCTAssertNil(plate("to-text"), "картинка осталась под текстом")
+        XCTAssertTrue(element("player.subtitle").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("player.subtitle").label, "Text line 1")
+        choose("Pictures PGS")
+        XCTAssertNotNil(plate("back-to-pgs"))
+        XCTAssertFalse(element("player.subtitle").exists, "текст остался поверх картинки")
+        turn()
+        inside(plate("pgs-turned"), "PGS после поворота")
+        panel()
+        let lifted = plate("pgs-turned-panel")
+        inside(lifted, "PGS после поворота с панелью")
+        // Лёжа полоса перемотки идёт по кадру: картинка поднята над ней.
+        if app.frame.width > app.frame.height, app.frame.height < 500 {
+            XCTAssertLessThanOrEqual(lifted?.maxY ?? .infinity, element("player.timeCurrent").frame.minY + 2,
+                                     "полоса перемотки по субтитру")
+        }
+        choose("Off")
+        XCTAssertNil(plate("turned-off"), "не выключились")
+        XCTAssertFalse(element("player.subtitle").exists)
+        choose("Pictures PGS")
+        inside(plate("pgs-turned-again"), "PGS снова")
+        turn()
+        inside(plate("pgs-turned-back"), "PGS после обратного поворота")
+        choose("Off")
+        XCTAssertNil(plate("off-again"))
+
+        // «Что он сказал?» включает картинки на время повтора.
+        panel()
+        element("player.playPause").tap()
+        pause(11)
+        XCTAssertNil(plate("playing-off"))
+        panel()
+        app.buttons["What did he say?"].firstMatch.tap()
+        pause(2)
+        XCTAssertNotNil(plate("say-again"), "на повторе нет субтитров")
+        XCTAssertFalse(element("player.subtitle").exists)
+        pause(20)
+        XCTAssertNil(plate("say-again-over"), "субтитры не выключились")
+
+        // Следующий файл открывается без прежней картинки.
+        choose("Pictures PGS")
+        panel()
+        element("player.close").tap()
+        pause(2)
+        open("gaps.mkv")
+        // У этого файла цветные полосы во весь кадр, пурпурная тоже есть: узкой плашки быть не должно.
+        XCTAssertGreaterThan(plate("next-file")?.height ?? .infinity, 100, "картинка перешла на другой файл")
+        XCTAssertFalse(element("player.subtitle").exists)
+    }
+
+    private func choose(_ track: String) {
+        sheet("player.sound")
+        let row = app.buttons[track].firstMatch
+        scroll(to: row)
+        row.tap()
+        app.buttons["Done"].firstMatch.tap()
+        pause(3)
+    }
+
+    private func inside(_ plate: CGRect?, _ message: String) {
+        guard let plate else { return XCTFail("нет картинки: \(message)") }
+        let screen = app.frame.size
+        let height = min(screen.height, screen.width * 268 / 640)
+        let width = min(screen.width, screen.height * 640 / 268)
+        let picture = CGRect(x: (screen.width - width) / 2, y: (screen.height - height) / 2, width: width, height: height)
+        XCTAssertTrue(picture.insetBy(dx: -2, dy: -2).contains(plate), "\(message): \(plate) вне кадра \(picture)")
+        XCTAssertEqual(plate.midX, picture.midX, accuracy: 6, message)
+    }
+
+    /// Где на экране пурпурная плашка субтитра, в точках.
+    private func plate(_ name: String) -> CGRect? {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let image = UIGraphicsImageRenderer(size: shot.image.size, format: {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            return format
+        }()).image { _ in shot.image.draw(at: .zero) }.cgImage!
+        let w = image.width, h = image.height
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        let context = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var left = w, right = -1, top = h, bottom = -1, count = 0
+        for y in 0..<h {
+            for x in 0..<w {
+                let i = (y * w + x) * 4
+                guard bytes[i] > 170, bytes[i + 2] > 170, bytes[i + 1] < 100 else { continue }
+                left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y); count += 1
+            }
+        }
+        print("PLATE", name, count, left, top, right, bottom, w, h)
+        guard count > 40 else { return nil }
+        return CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)
     }
 
     func testDragShowsLivePicture() {

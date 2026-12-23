@@ -71,6 +71,9 @@ final class PlayerModel: ObservableObject {
 
     @Published var abLoop = ABLoop()
     @Published var bookmarks: [Double] = []
+    /// Удалённая закладка: несколько секунд её можно вернуть на прежнее место.
+    @Published var deletedBookmark: Double?
+    var deletedBookmarkEnd = 0.0
     @Published var intro: IntroMarker?
     @Published var pendingIntroStart: Double?
     var introSkipper = IntroSkipper()
@@ -263,6 +266,7 @@ final class PlayerModel: ObservableObject {
         intro = folderKey.flatMap { store.intro(folder: $0) }
         introSkipper = IntroSkipper()
         pendingIntroStart = nil
+        deletedBookmark = nil
         silentSpans = []
         skippedSeconds = 0
         silenceState = .off
@@ -469,6 +473,7 @@ final class PlayerModel: ObservableObject {
         if scrub == nil && barScrub == nil && series == nil { settleLastAction() }
         mutatePanel { _ = $0.tick(now: time) }
         mutateBanners { $0.update(now: time) }
+        if deletedBookmark != nil && time >= deletedBookmarkEnd { deletedBookmark = nil }
         if seekBadge != nil && series == nil && time >= badgeEnd { seekBadge = nil }
         if flashText != nil && time >= flashEnd { flashText = nil }
         if unlockVisible && time >= unlockEnd { unlockVisible = false }

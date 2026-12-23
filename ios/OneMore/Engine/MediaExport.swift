@@ -9,8 +9,36 @@ struct ExportFailure: LocalizedError {
 
 /// «Вырезать момент»: без перекодирования.
 enum ClipExporter {
+    /// Сколько байт займёт отрезок, если столько не помещается; nil, когда место есть.
+    /// Отрезок не перекодируется, поэтому его доля от файла известна заранее.
+    static func shortage(fileSize: Int64, part: Double, free: Int64) -> Int64? {
+        let need = Int64(Double(fileSize) * min(max(part, 0), 1) * 1.1) + 20_000_000
+        return need > free ? need : nil
+    }
+
+    private static func checkSpace(_ media: EngineMedia, seconds: Double) async throws {
+        let file: URL?
+        var length = 0.0
+        switch media {
+        case .asset(let asset):
+            file = (asset as? AVURLAsset)?.url
+            length = (try? await asset.load(.duration).seconds) ?? 0
+        case .file(let url):
+            file = url
+            length = await Task.detached { ClipRemux.duration(url) }.value ?? 0
+        }
+        guard length > 0, let size = file.flatMap({ try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }),
+              let free = try? FileManager.default.temporaryDirectory
+                .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage,
+              free > 0,
+              let need = shortage(fileSize: Int64(size), part: seconds / length, free: free) else { return }
+        let text = need.formatted(.byteCount(style: .file).locale(AppLanguage.locale))
+        throw ExportFailure(message: String(localized: "Не хватает места: отрезку нужно \(text)."))
+    }
+
     static func export(_ media: EngineMedia, from start: Double, to end: Double, name: String,
                        audioTrack: Int32?) async throws -> URL {
+        try await checkSpace(media, seconds: end - start)
         switch media {
         case .asset(let asset):
             return try await export(asset, from: start, to: end, name: name, audioTrack: audioTrack)

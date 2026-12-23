@@ -14,6 +14,7 @@ final class SwitchingEngine: PlayerEngine {
     private var mpv: MPVEngine?
     private(set) var usesMPV = false
     private var source: MediaSource?
+    private var controlsCover = 0.0
 
     private var current: PlayerEngine { if usesMPV, let mpv { return mpv }; return system }
 
@@ -61,6 +62,7 @@ final class SwitchingEngine: PlayerEngine {
         }
         mpv.speed = system.speed
         mpv.volume = system.volume
+        mpv.setControlsCover(controlsCover)
         usesMPV = true
         container.show(mpv.videoView)
         mpv.load(source)
@@ -109,6 +111,10 @@ final class SwitchingEngine: PlayerEngine {
     func tracks() async -> TrackList { await current.tracks() }
     func selectAudio(_ id: Int) { current.selectAudio(id) }
     func selectSubtitle(_ id: Int?) { current.selectSubtitle(id) }
+    func setControlsCover(_ points: Double) {
+        controlsCover = points
+        mpv?.setControlsCover(points)
+    }
     var clipAudioTrack: Int32? { current.clipAudioTrack }
     func setNightSound(_ on: Bool) async -> Bool { await current.setNightSound(on) }
     var nightSoundUnsupported: Bool { current.nightSoundUnsupported }

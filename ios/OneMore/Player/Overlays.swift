@@ -143,9 +143,10 @@ struct BannerOverlay: View {
 
     /// На лежащем телефоне над панелью нет места и для реплики, и для плашки:
     /// реплика попала бы на кнопку паузы. Тогда плашка стоит сверху, под названием.
+    /// Отметка заставки ждёт долго и высокая: над панелью она закрыла бы паузу и без реплики.
     private var onTop: Bool {
         !split && height == .compact && model.panel.isVisible && !model.locked
-            && (model.externalSubtitlesOn || model.embeddedText != nil)
+            && (visible == .introEnd || model.externalSubtitlesOn || model.embeddedText != nil)
     }
 
     private var bottom: CGFloat {
@@ -189,6 +190,22 @@ struct BannerOverlay: View {
                 if model.queue.next != nil {
                     action("Следующее видео") { model.playNext(automatic: false) }
                 }
+            }
+        case .introEnd:
+            // Лежащий телефон: в одну строку, в две плашка достаёт до кнопки паузы.
+            let layout = height == .compact ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 2))
+            layout {
+                Text("Начало заставки \(TimeFormat.clock(model.pendingIntroStart ?? 0))")
+                    .accessibilityIdentifier("player.introStart")
+                action("Заставка кончается здесь") { model.markIntroEnd() }
+                    .accessibilityIdentifier("player.introEnd")
+                Button {
+                    model.cancelIntroMark()
+                } label: {
+                    Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Закрыть")
+                .accessibilityIdentifier("player.introClose")
             }
         case .skipIntro:
             action("Пропустить заставку") { model.skipIntro() }

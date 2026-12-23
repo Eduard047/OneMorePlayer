@@ -69,7 +69,7 @@ public struct PanelVisibility: Equatable, Sendable {
 
 /// Плашки и подсказки. Порядок случаев это приоритет: первый важнее.
 public enum BannerKind: Int, CaseIterable, Comparable, Sendable {
-    case error, skipIntro, returnPoint, sleptAfter, recap, resumed, hint
+    case error, introEnd, skipIntro, returnPoint, sleptAfter, recap, resumed, hint
 
     public static func < (a: BannerKind, b: BannerKind) -> Bool { a.rawValue < b.rawValue }
 }

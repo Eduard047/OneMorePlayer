@@ -8,6 +8,7 @@ final class OneMoreUITests: XCTestCase {
     private var app: XCUIApplication!
 
     override func setUp() async throws {
+        skipCrashReportWait
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         app = XCUIApplication()
@@ -159,6 +160,8 @@ final class OneMoreUITests: XCTestCase {
 /// Запуск и оформление: store/tools/shoot-ios.sh.
 @MainActor
 final class StoreScreenshots: XCTestCase {
+    override class func setUp() { skipCrashReportWait }
+
     private var app = XCUIApplication()
     private nonisolated static var environment: [String: String] { ProcessInfo.processInfo.environment }
 

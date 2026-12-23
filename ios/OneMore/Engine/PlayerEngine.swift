@@ -75,6 +75,8 @@ protocol PlayerEngine: AnyObject {
     func tracks() async -> TrackList
     func selectAudio(_ id: Int)
     func selectSubtitle(_ id: Int?)
+    /// Панель плеера закрывает снизу столько точек (0: спрятана). Нужно только субтитрам-картинкам.
+    func setControlsCover(_ points: Double)
     /// Выбранная звуковая дорожка файла для вырезания. nil: копировать все как есть.
     var clipAudioTrack: Int32? { get }
     /// false, если включить не получилось.

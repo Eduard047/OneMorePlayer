@@ -87,7 +87,10 @@ final class MPVEngine: PlayerEngine {
     private var pendingSeek: (Double, Bool)?
     private static let seekID: UInt64 = 1
     /// Дорожки, выбранные во время перемотки: ставятся после неё.
-    private var laterTracks: [String: String] = [:]
+    /// По порядку: видимость и дорожку mpv получает так, как их просили.
+    private var laterTracks: [(name: String, value: String)] = []
+    /// Сколько точек снизу закрывает панель плеера (без безопасной зоны).
+    private var controlsCover = 0.0
 
     var currentTime: Double { pendingSeek?.0 ?? seekTarget ?? time }
     var isSeeking: Bool { seekTarget != nil }
@@ -336,7 +339,8 @@ final class MPVEngine: PlayerEngine {
         core?.set("video-aspect-override", "-1")
         seekTarget = nil
         pendingSeek = nil
-        laterTracks = [:]
+        laterTracks = []
+        core?.set("sub-pos", "100")
         time = 0
         duration = 0
         size = .zero
@@ -409,6 +413,7 @@ final class MPVEngine: PlayerEngine {
             }
         }
         pictureSubtitles = pictures
+        liftSubtitles()
         audioTrack = list.selectedAudio
         return list
     }
@@ -420,20 +425,48 @@ final class MPVEngine: PlayerEngine {
     }
 
     func selectSubtitle(_ id: Int?) {
-        choose("sub-visibility", id.map(pictureSubtitles.contains) == true ? "yes" : "no")
-        choose("sid", id.map(String.init) ?? "no")
-        if id == nil { onEvent?(.subtitle(nil)) }
+        let picture = id.map(pictureSubtitles.contains) == true
+        let sid = id.map(String.init) ?? "no"
+        // mpv рисует только картинки: включать после смены дорожки, выключать до неё,
+        // иначе на миг мелькнёт прежняя текстовая реплика поверх строки приложения.
+        if picture {
+            choose("sid", sid)
+            choose("sub-visibility", "yes")
+        } else {
+            choose("sub-visibility", "no")
+            choose("sid", sid)
+        }
+        if id == nil || picture { onEvent?(.subtitle(nil)) }
+    }
+
+    func setControlsCover(_ points: Double) {
+        controlsCover = points
+        // Поворот: размеры вида обновятся на следующем такте.
+        DispatchQueue.main.async { [weak self] in self?.liftSubtitles() }
+    }
+
+    /// Субтитры-картинки стоят в кадре: пока панель видна, поднимаем их над полосой.
+    private func liftSubtitles() {
+        let view = videoView.bounds.size
+        var lift = 0.0
+        if controlsCover > 0, view.height > 0, size.width > 0, size.height > 0 {
+            let picture = min(view.height, view.width * size.height / size.width)
+            let cover = controlsCover + Double(videoView.window?.safeAreaInsets.bottom ?? 0)
+            lift = max(0, cover - Double(view.height - picture) / 2) / Double(view.height)
+        }
+        core?.set("sub-pos", String(Int((100 - lift * 100).rounded())))
     }
 
     /// Перемотка, отданная mpv сразу после смены дорожки, садится на следующий ключевой кадр:
     /// поэтому дорожка, выбранная во время перемотки, ждёт её конца.
     private func choose(_ name: String, _ value: String) {
-        if seekTarget != nil { laterTracks[name] = value } else { laterTracks[name] = nil; core?.set(name, value) }
+        laterTracks.removeAll { $0.name == name }
+        if seekTarget != nil { laterTracks.append((name, value)) } else { core?.set(name, value) }
     }
 
     private func applyLaterTracks() {
-        for (name, value) in laterTracks { core?.set(name, value) }
-        laterTracks = [:]
+        for track in laterTracks { core?.set(track.name, track.value) }
+        laterTracks = []
     }
 
     /// Звук разбирается весь заранее, дальше по огибающей ставится усиление (как на Mac).

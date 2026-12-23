@@ -68,6 +68,11 @@ struct PlayerView: View {
         .onChange(of: cut) { cut in
             model.setVideoHeight(cut > 0 ? Double(room.size.height - cut) : nil)
         }
+        // Субтитры-картинки из-под полосы поднимаются; под сгибом кнопки видео не закрывают.
+        .onChange(of: ControlsCover(points: model.panel.isVisible && !model.locked && cut == 0 ? 88 : 0,
+                                    size: room.size)) { cover in
+            model.engine.setControlsCover(cover.points)
+        }
         // Экран сложили: на маленьком снова поворачиваемся по видео.
         .onChange(of: largeWindow) { large in
             if !large { model.applyOrientation() }
@@ -93,6 +98,11 @@ struct PlayerView: View {
         case .lineSearch: LineSearchSheet(model: model)
         }
     }
+}
+
+private struct ControlsCover: Equatable {
+    var points: Double
+    var size: CGSize
 }
 
 /// Что сгиб полусложенного экрана делает с плеером. Без сгиба всё по нулям.

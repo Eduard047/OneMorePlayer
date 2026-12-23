@@ -362,7 +362,7 @@ final class PanelTests: XCTestCase {
 
     func testPriorityOrder() {
         XCTAssertEqual(BannerKind.allCases.sorted(),
-                       [.error, .skipIntro, .returnPoint, .sleptAfter, .recap, .resumed, .hint])
+                       [.error, .introEnd, .skipIntro, .returnPoint, .sleptAfter, .recap, .resumed, .hint])
     }
 
     func testOneBannerByPriority() {

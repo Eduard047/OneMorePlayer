@@ -350,12 +350,30 @@ extension PlayerModel {
             bookmarks.append(time)
             bookmarks.sort()
         }
+        if let deleted = deletedBookmark, abs(deleted - time) < 1 { deletedBookmark = nil }
         save()
         flash(String(localized: "Закладка \(TimeFormat.clock(time))"))
     }
 
-    func removeBookmarks(at offsets: IndexSet) {
-        bookmarks.remove(atOffsets: offsets)
+    /// Вторая удалённая заменяет первую.
+    func removeBookmark(_ time: Double) {
+        userTouched()
+        bookmarks.removeAll { $0 == time }
+        save()
+        deletedBookmark = time
+        deletedBookmarkEnd = now + 6
+        UIAccessibility.post(notification: .announcement,
+                             argument: String(localized: "Закладка \(TimeFormat.clock(time)) удалена"))
+    }
+
+    func restoreBookmark() {
+        userTouched()
+        guard let time = deletedBookmark else { return }
+        deletedBookmark = nil
+        if !bookmarks.contains(where: { abs($0 - time) < 1 }) {
+            bookmarks.append(time)
+            bookmarks.sort()
+        }
         save()
     }
 
@@ -467,8 +485,17 @@ extension PlayerModel {
     func markIntroStart() {
         userTouched()
         pendingIntroStart = engine.currentTime
-        flash(String(localized: "Начало заставки \(TimeFormat.clock(engine.currentTime))"))
-        hint("intro", String(localized: "Теперь отметьте конец заставки"))
+        // Отметка в один заход: конец ставится из плашки на самом видео, она ждёт.
+        sheet = nil
+        post(.introEnd, duration: nil)
+        UIAccessibility.post(notification: .announcement,
+                             argument: String(localized: "Начало заставки \(TimeFormat.clock(engine.currentTime))"))
+    }
+
+    func cancelIntroMark() {
+        userTouched()
+        pendingIntroStart = nil
+        dismiss(.introEnd)
     }
 
     func markIntroEnd() {
@@ -480,6 +507,7 @@ extension PlayerModel {
         }
         intro = marker
         pendingIntroStart = nil
+        dismiss(.introEnd)
         store.setIntro(marker, folder: folderKey)
         store.save()
         // В этой серии заставку только что смотрели: сразу не перепрыгиваем.
@@ -496,6 +524,7 @@ extension PlayerModel {
         pendingIntroStart = nil
         store.setIntro(nil, folder: folderKey)
         store.save()
+        dismiss(.introEnd)
         dismiss(.skipIntro)
     }
 
