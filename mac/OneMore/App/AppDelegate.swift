@@ -108,7 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func buildMenu() {
-        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial))
+        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial),
+                                       atEnd: #selector(chooseEnd(_:)), privacy: #selector(menuPrivacy))
     }
 
     private func window(_ title: String, _ view: some View, resizable: Bool = false) -> NSWindow {
@@ -144,6 +145,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let raw = sender.representedObject as? String, let action = PlayerAction(rawValue: raw) else { return }
         model?.perform(action)
     }
+
+    @objc fileprivate func chooseEnd(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let choice = EndAction(rawValue: raw) { model?.endAction = choice }
+    }
+
+    @objc private func menuPrivacy() { showPrivacy() }
 
     @objc private func showTutorial() {
         guard model?.url != nil else { return }
@@ -194,6 +201,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 /// Клавиши меню без ⌘ не должны перехватывать набор в диалоге открытия и в листе.
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(chooseEnd(_:)) {
+            item.state = item.representedObject as? String == model?.endAction.rawValue ? .on : .off
+            return model?.locked != true
+        }
         guard let raw = item.representedObject as? String, let action = PlayerAction(rawValue: raw) else { return true }
         if let model, model.locked { return false }
         if action == .open || action == .help || action == .settings { return true }

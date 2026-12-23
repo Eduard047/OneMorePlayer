@@ -1,9 +1,10 @@
 import AppKit
+import PlayerCore
 
 /// Строка меню из той же таблицы, что и клавиши.
 @MainActor
 enum MainMenu {
-    static func build(target: AnyObject, action: Selector, tutorial: Selector) -> NSMenu {
+    static func build(target: AnyObject, action: Selector, tutorial: Selector, atEnd: Selector, privacy: Selector) -> NSMenu {
         let bar = NSMenu()
         func menu(_ title: String) -> NSMenu {
             let item = NSMenuItem()
@@ -34,9 +35,20 @@ enum MainMenu {
             item.representedObject = binding.action.rawValue
             menus[binding.group]?.addItem(item)
         }
+        let end = NSMenu(title: L("settings.atEnd"))
+        for choice in EndAction.allCases {
+            let item = NSMenuItem(title: choice.title, action: atEnd, keyEquivalent: "")
+            item.target = target
+            item.representedObject = choice.rawValue
+            end.addItem(item)
+        }
+        menus[.playback]?.addItem(withTitle: end.title, action: nil, keyEquivalent: "").submenu = end
         let learn = NSMenuItem(title: L("help.tutorial"), action: tutorial, keyEquivalent: "")
         learn.target = target
         menus[.help]?.addItem(learn)
+        let policy = NSMenuItem(title: L("menu.privacy"), action: privacy, keyEquivalent: "")
+        policy.target = target
+        menus[.help]?.addItem(policy)
         menus[.file]?.addItem(withTitle: L("menu.closeWindow"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         return bar
     }

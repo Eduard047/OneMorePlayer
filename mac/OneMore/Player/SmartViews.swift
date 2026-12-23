@@ -1,6 +1,10 @@
 import SwiftUI
 import PlayerCore
 
+extension EndAction {
+    var title: String { L(self == .next ? "end.next" : self == .repeatOne ? "end.repeat" : "end.stop") }
+}
+
 /// Одна плашка сверху: не закрывает ни субтитры, ни кнопки панели.
 struct NoticeView: View {
     @ObservedObject var model: PlayerModel
@@ -83,11 +87,13 @@ struct SleepRows: View {
         ForEach(Array(Self.modes.enumerated()), id: \.element) { index, mode in
             PanelRow(model: model, index: index, text: Self.name(mode) + (model.sleep.mode == mode ? "  ✓" : ""))
         }
-        Text(L("sleep.hint"))
-            .font(.caption).foregroundColor(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8).padding(.top, 6)
+        if model.sleepDetect {
+            Text(L("sleep.hint"))
+                .font(.caption).foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8).padding(.top, 6)
+        }
     }
 }
 
@@ -176,7 +182,11 @@ struct SettingsView: View {
                 ForEach([5, 10, 15, 30], id: \.self) { Text(L("sleep.seconds", $0)).tag($0) }
             }
             .pickerStyle(.segmented)
-            Toggle(L("settings.autoNext"), isOn: $model.autoNext)
+            Picker(L("settings.atEnd"), selection: $model.endAction) {
+                ForEach(EndAction.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Toggle(L("settings.sleepDetect"), isOn: $model.sleepDetect)
             Toggle(L("settings.recap"), isOn: $model.remind)
             Toggle(L("settings.autoSkip"), isOn: $model.autoSkipIntro)
             Section(L("panel.subtitles")) {
@@ -194,7 +204,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 600)
+        .frame(width: 440, height: 660)
     }
 }
 

@@ -288,7 +288,8 @@ private struct MoreRows: View {
             let on = item == .night && model.nightSound || item == .silence && model.skipSilence || item == .sleep && model.sleep.isOn
             // Всплывающая строка под панелью не видна, скорость показывает сама строка.
             let speed = item == .slower || item == .faster ? "  \(TimeFormat.speed(model.baseSpeed, locale: appLocale))" : ""
-            PanelRow(model: model, index: index, text: item.name + speed + (on ? "  ✓" : ""), key: item.action.map { KeyMap.binding($0).label })
+            let end = item == .atEnd ? ": \(model.endAction.title)" : ""
+            PanelRow(model: model, index: index, text: item.name + speed + end + (on ? "  ✓" : ""), key: item.action.map { KeyMap.binding($0).label })
         }
     }
 }

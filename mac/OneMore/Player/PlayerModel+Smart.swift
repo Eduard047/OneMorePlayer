@@ -256,7 +256,7 @@ extension PlayerModel {
 
     /// Клавиша или движение мыши: запомнить место, а во время затухания добавить 15 минут.
     func userActivity() {
-        if sleep.isOn, let left = sleepRemaining, left < SleepTimer.fadeSeconds, isPlaying {
+        if sleepDetect, sleep.isOn, let left = sleepRemaining, left < SleepTimer.fadeSeconds, isPlaying {
             sleep.extend(now: now)
             fade = 1
             updateGain()
@@ -273,7 +273,7 @@ extension PlayerModel {
     func tickSleep() {
         guard sleep.isOn, let left = sleepRemaining else { return }
         // «До конца видео» на паузе не гаснет.
-        let new = isPlaying ? SleepTimer.fade(remaining: left) : 1
+        let new = isPlaying && sleepDetect ? SleepTimer.fade(remaining: left) : 1
         if abs(new - fade) > 0.001 {
             fade = new
             updateGain()
@@ -283,7 +283,7 @@ extension PlayerModel {
 
     func expireSleep() {
         sleep.set(.off, now: now)
-        if let url, ready {
+        if sleepDetect, let url, ready {
             let touched = lastAction.id == url.path ? lastAction.position : 0
             if let slept = SleepMemory.sleptAfter(lastAction: touched, stoppedAt: position) {
                 store.update(url.path) { $0.sleptAfter = slept }

@@ -83,7 +83,10 @@ final class PlayerModel: ObservableObject {
     @Published var recapTimes: [Double] = []
     @Published var compact = false
     @Published var seekStep = 5 { didSet { defaults.set(seekStep, forKey: "seekStep"); KeyMap.seekStep = seekStep; onSettings?() } }
-    @Published var autoNext = true { didSet { defaults.set(autoNext, forKey: "autoNext") } }
+    /// Что после конца видео: дальше, ещё раз или остановиться.
+    @Published var endAction = EndAction.next { didSet { defaults.set(endAction.rawValue, forKey: "endAction"); if endAction != .next { nextCard = nil } } }
+    /// «Уснул?»: затихать под конец таймера и помнить место.
+    @Published var sleepDetect = true { didSet { defaults.set(sleepDetect, forKey: "sleepDetect"); if !sleepDetect && fade != 1 { fade = 1; updateGain() } } }
     @Published var remind = true { didSet { defaults.set(remind, forKey: "recap") } }
     @Published var autoSkipIntro = false { didSet { defaults.set(autoSkipIntro, forKey: "autoSkipIntro") } }
     @Published var subtitleBox = false { didSet { defaults.set(subtitleBox, forKey: "subtitleBox"); applySubtitleLook() } }
@@ -99,6 +102,9 @@ final class PlayerModel: ObservableObject {
     var recapPosition: Double?
     var introStart: Double?
     private var outputWatch: OutputWatch?
+    var rewind = PauseRewind()
+    /// Часы паузы идут и пока компьютер спит.
+    var wallClock: () -> Double = { Date().timeIntervalSince1970 }
     /// Плашка с одним действием: «Вернуть» закладку, «Конец заставки здесь».
     @Published var actionNotice: ActionNotice?
     var introSkipper = IntroSkipper()
@@ -143,19 +149,37 @@ final class PlayerModel: ObservableObject {
         skipSilence = defaults.bool(forKey: "skipSilence")
         seekStep = defaults.object(forKey: "seekStep") as? Int ?? 5
         KeyMap.seekStep = seekStep
-        autoNext = defaults.object(forKey: "autoNext") as? Bool ?? true
+        endAction = Self.storedEndAction(defaults)
+        sleepDetect = defaults.object(forKey: "sleepDetect") as? Bool ?? true
         remind = defaults.object(forKey: "recap") as? Bool ?? true
         autoSkipIntro = defaults.bool(forKey: "autoSkipIntro")
         subtitleBox = defaults.bool(forKey: "subtitleBox")
         applySubtitleLook()
         engine.onEvent = { [weak self] event in self?.handle(event) }
-        outputWatch = OutputWatch { [weak self] in self?.pause() }
+        outputWatch = OutputWatch { [weak self] in self?.outputLost() }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
         RunLoop.main.add(timer, forMode: .common)
         ticker = timer
         showPanel()
+    }
+
+    /// Раньше был один переключатель «включать следующее видео».
+    static func storedEndAction(_ defaults: UserDefaults) -> EndAction {
+        if let saved = defaults.string(forKey: "endAction").flatMap(EndAction.init) { return saved }
+        return defaults.object(forKey: "autoNext") as? Bool == false ? .stop : .next
+    }
+
+    func cycleEndAction() {
+        let all = EndAction.allCases
+        endAction = all[((all.firstIndex(of: endAction) ?? 0) + 1) % all.count]
+    }
+
+    /// Наушники выдернули: фраза оборвана, потом вернуться на несколько секунд.
+    func outputLost() {
+        if ready { rewind.paused(position: engine.currentTime, now: wallClock(), byOutside: true) }
+        pause()
     }
 
     // MARK: открытие
@@ -253,7 +277,7 @@ final class PlayerModel: ObservableObject {
         bookmarks = store.state(url.path).bookmarks
         let previous = store.state(url.path)
         intro = memoryKey.flatMap { store.intro(folder: $0) }
-        if let slept = previous.sleptAfter, slept < d {
+        if sleepDetect, let slept = previous.sleptAfter, slept < d {
             sleptTarget = slept
             post(.sleptAfter, duration: 15)
             store.update(url.path) { $0.sleptAfter = nil }
@@ -265,6 +289,7 @@ final class PlayerModel: ObservableObject {
         }
         store.update(url.path) { $0.lastOpened = Date(); $0.duration = d }
         store.save()
+        rewind.reset()
         engine.play()
         showPanel()
         loadTracks(memory)
@@ -322,7 +347,14 @@ final class PlayerModel: ObservableObject {
         let playing = engine.isPlaying
         guard playing != isPlaying else { return }
         isPlaying = playing
-        if !playing { save() }
+        if !playing {
+            rewind.paused(position: engine.currentTime, now: wallClock(), byOutside: false)
+            save()
+        } else if let target = rewind.resumed(position: engine.currentTime, now: wallClock()) {
+            engine.seek(to: target, exact: true)
+            gain.jump(to: target)
+            position = target
+        }
         mutatePanel { $0.setPlaying(playing, now: now) }
         // Экран не гаснет, пока идёт видео.
         if playing {
@@ -352,8 +384,16 @@ final class PlayerModel: ObservableObject {
         save()
         showPanel()
         if sleep.mode == .endOfVideo { expireSleep(); return }
-        guard let id = queueInfo.next else { return }
-        let countdown = autoNext && queueInfo.isSeries && autoAdvance.allowsCountdown
+        if endAction == .repeatOne {
+            rewind.reset()
+            position = 0
+            engine.seek(to: 0, exact: true)
+            gain.jump(to: 0)
+            engine.play()
+            return
+        }
+        guard endAction == .next, let id = queueInfo.next else { return }
+        let countdown = queueInfo.isSeries && autoAdvance.allowsCountdown
         nextCard = NextCard(url: URL(fileURLWithPath: id), secondsLeft: countdown ? AutoAdvance.countdownSeconds : nil)
         countdownEnd = now + Double(AutoAdvance.countdownSeconds)
     }
@@ -440,6 +480,7 @@ final class PlayerModel: ObservableObject {
         guard ready, duration > 0 else { return }
         userTouched()
         nextCard = nil
+        rewind.reset()
         resumeGate.userMoved()
         let target = releaseTarget(clampTime(time, duration: duration), duration: duration, playing: isPlaying)
         if jump && dragOrigin == nil { noteJump(from: position, to: target) }
@@ -706,6 +747,7 @@ final class PlayerModel: ObservableObject {
         let wasIdle = replay == nil
         replay = plan
         series.reset()
+        rewind.reset()
         resumeGate.userMoved()
         engine.speed = Replay.speed
         engine.seek(to: plan.start, exact: true)

@@ -57,11 +57,13 @@ extension SelfTest {
         if CommandLine.arguments.contains("memory") { await memory(); return }
         if CommandLine.arguments.contains("replay") { await replay(); return }
         if CommandLine.arguments.contains("robust") { await robustness(); return }
+        if CommandLine.arguments.contains("pictures") { await pictureSubtitles(); return }
         await stress()
         if CommandLine.arguments.contains("stress") { return }
         await replay()
         await subtitleChoice()
         await subtitleLook()
+        await pictureSubtitles()
         await robustness()
         await cancellation()
     }
@@ -193,6 +195,97 @@ extension SelfTest {
         check("subtitle shots", shots.count == 18, shots.count)
         sheet(shots, columns: 3, name: "sheet8.png")
         window.setFrame(NSRect(x: 40, y: 80, width: 720, height: 405), display: true)
+    }
+
+    /// Субтитры-картинки (PGS, DVD). Образец общий с тестами iPhone: серый кадр, пурпурная плашка.
+    private func pictureSubtitles() async {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
+        let folder = Self.fresh("pictures"), plainFolder = Self.fresh("pictures-plain")
+        let film = folder.appendingPathComponent("pictures.mkv"), plain = plainFolder.appendingPathComponent("plain.mkv")
+        try? FileManager.default.copyItem(at: repo.appendingPathComponent("ios/OneMoreUITests/MediaExtra/pictures.mkv"), to: film)
+        ffmpeg(["-f", "lavfi", "-i", "color=gray:size=640x268:rate=24:duration=30", "-c:v", "libx264", "-pix_fmt", "yuv420p", plain.path])
+
+        var shots: [(String, CGImage)] = []
+        /// Плашка в долях кадра видео; nil, если на экране её нет.
+        func plate(_ name: String) async -> CGRect? {
+            await sleep(0.8)
+            guard let core = model.engine.core,
+                  let image = await Task.detached(operation: { core.screenshot("window") }).value else { return nil }
+            shots.append((name, image))
+            let w = image.width, h = image.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let context = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var left = w, right = -1, top = h, bottom = -1, count = 0
+            for y in 0..<h {
+                for x in 0..<w {
+                    let i = (y * w + x) * 4
+                    guard bytes[i] > 170, bytes[i + 2] > 170, bytes[i + 1] < 100 else { continue }
+                    left = min(left, x); right = max(right, x); top = min(top, y); bottom = max(bottom, y); count += 1
+                }
+            }
+            guard count > 40 else { return nil }
+            let height = min(Double(h), Double(w) * 268 / 640), width = min(Double(w), Double(h) * 640 / 268)
+            let x = (Double(w) - width) / 2, y = (Double(h) - height) / 2
+            return CGRect(x: (Double(left) - x) / width, y: (Double(top) - y) / height,
+                          width: Double(right - left + 1) / width, height: Double(bottom - top + 1) / height)
+        }
+        func inside(_ r: CGRect?) -> Bool { r.map { $0.minX >= 0 && $0.minY >= 0 && $0.maxX <= 1.005 && $0.maxY <= 1.005 && abs($0.midX - 0.5) < 0.02 } ?? false }
+        func text(_ r: CGRect?) -> String { r.map { String(format: "x %.3f y %.3f w %.3f h %.3f", $0.minX, $0.minY, $0.width, $0.height) } ?? "none" }
+
+        await opened(film)
+        model.seek(to: 3, exact: true, jump: false)
+        model.pause()
+        var shown = await plate("off at load")
+        check("pictures: off at load", shown == nil && model.tracks.subtitles.count == 3, "\(text(shown)), tracks \(model.tracks.subtitles.map(\.name))")
+        let id = { (name: String) in self.model.tracks.subtitles.first { $0.name == name }?.id }
+        for name in ["Pictures PGS", "Pictures DVD"] {
+            model.selectSubtitle(id(name))
+            shown = await plate(name)
+            check("pictures: \(name) drawn inside the picture", inside(shown), text(shown))
+        }
+        model.selectSubtitle(id("Text"))
+        shown = await plate("text")
+        check("pictures: text track leaves no picture behind", shown == nil, text(shown))
+        model.selectSubtitle(id("Pictures PGS"))
+        shown = await plate("back")
+        check("pictures: PGS again after text", inside(shown), text(shown))
+        check("pictures: switching tracks on pause keeps the place", abs(model.engine.currentTime - 3) < 0.1 && !model.isPlaying, model.engine.currentTime)
+        model.showPanel(); model.holdPanel()
+        shown = await plate("panel")
+        check("pictures: PGS with the panel", inside(shown), text(shown))
+        model.releasePanel()
+        for (shape, size) in [("tall", NSSize(width: 500, height: 600)), ("flat", NSSize(width: 1100, height: 320))] {
+            window.contentAspectRatio = .zero
+            window.resizeIncrements = NSSize(width: 1, height: 1)
+            window.setFrame(NSRect(origin: NSPoint(x: 0, y: 40), size: size), display: true)
+            shown = await plate(shape)
+            check("pictures: PGS in a \(shape) window", inside(shown), text(shown))
+        }
+        window.setFrame(NSRect(x: 40, y: 80, width: 720, height: 405), display: true)
+        // Нижняя реплика лежит ниже обрезанного кадра: видна она в поле окна или пропадает.
+        model.seek(to: 27, exact: true, jump: false)
+        shown = await plate("low cue")
+        check("pictures: the cue below a cropped picture is still on screen", shown != nil, text(shown))
+        model.selectSubtitle(nil)
+        shown = await plate("switched off")
+        check("pictures: off hides them", shown == nil, text(shown))
+
+        model.seek(to: 16, exact: true, jump: false)
+        await settle()
+        model.sayAgain()
+        shown = await plate("say again")
+        check("pictures: say again shows them", inside(shown), text(shown))
+        await wait(30) { self.model.engine.speed == 1 }
+        shown = await plate("after replay")
+        check("pictures: and hides them after", shown == nil, text(shown))
+
+        model.selectSubtitle(id("Pictures PGS"))
+        await opened(plain)
+        shown = await plate("next file")
+        check("pictures: nothing left on the next file", shown == nil, text(shown))
+        sheet(shots, columns: 3, name: "pictures.png")
     }
 
     private func robustness() async {

@@ -38,6 +38,7 @@ extension SelfTest {
         await tracksAndSubtitles(footage)
         await moreRows(film)
         await settingsSwitches()
+        await parity(film)
         await pointer(film)
         await shapes(footage)
         await libraryCases(footage)
@@ -137,6 +138,10 @@ extension SelfTest {
         let marks = model.bookmarks.count
         model.seek(to: 200, exact: true); await settle()
         await row(.bookmark); done(.bookmark, model.bookmarks.count == marks + 1, model.bookmarks)
+        let end = model.endAction
+        await row(.atEnd); done(.atEnd, model.endAction != end && model.overlay == .more, model.endAction)
+        await snapshot("p3-more-end")
+        while model.endAction != end { await row(.atEnd) }
         await row(.recap)
         await sleep(1.5)
         done(.recap, model.overlay == .recap, "\(String(describing: model.overlay))")
@@ -177,10 +182,109 @@ extension SelfTest {
         model.closeOverlay()
     }
 
+    /// «В конце», «Уснул?», отмотка после паузы и пункты меню.
+    private func parity(_ film: URL) async {
+        let suite = "selftest-end", old = UserDefaults(suiteName: suite)!
+        old.removePersistentDomain(forName: suite)
+        check("end action: no setting is next", PlayerModel.storedEndAction(old) == .next, "")
+        old.set(false, forKey: "autoNext")
+        check("end action: old switch off is stop", PlayerModel.storedEndAction(old) == .stop, "")
+        old.set(true, forKey: "autoNext")
+        check("end action: old switch on is next", PlayerModel.storedEndAction(old) == .next, "")
+        old.set("repeatOne", forKey: "endAction")
+        check("end action: new setting wins", PlayerModel.storedEndAction(old) == .repeatOne, "")
+        old.removePersistentDomain(forName: suite)
+
+        NSApp.windows.filter { $0.title == L("key.settings") }.forEach { $0.close() }
+        window.makeKeyAndOrderFront(nil)
+        await play(film)
+        let was = model.endAction
+        model.endAction = .repeatOne
+        model.seek(to: model.duration - 1.5, exact: true, jump: false); await settle(); model.play()
+        await wait(8) { model.position < 10 && model.isPlaying }
+        check("repeat starts again without the end card", model.position < 10 && model.isPlaying && model.nextCard == nil, model.position)
+        model.endAction = .stop
+        model.seek(to: model.duration - 1.5, exact: true, jump: false); await settle(); model.play()
+        await wait(8) { !model.isPlaying && model.position > model.duration - 0.5 }
+        await sleep(0.8)
+        check("stop stays at the end without a card", !model.isPlaying && model.nextCard == nil && model.position > model.duration - 0.5, model.position)
+
+        let clock = model.wallClock
+        var later = 0.0
+        model.wallClock = { clock() + later }
+        func resume(_ name: String, back: Double, pause: () -> Void, wait seconds: Double = 0) async {
+            model.seek(to: 60, exact: true, jump: false); await settle()
+            model.play(); await wait(5) { model.isPlaying }
+            await sleep(1)
+            pause()
+            await wait(5) { !model.isPlaying }
+            await sleep(0.4)
+            let at = model.engine.currentTime
+            later += seconds
+            model.play(); await wait(5) { model.isPlaying }
+            await settle(); await sleep(0.3)
+            let gone = at - model.engine.currentTime
+            check(name, back == 0 ? gone <= 0 && gone > -1 : gone < back && gone > back - 1, String(format: "went back %.2f s", gone))
+            model.pause(); await wait(5) { !model.isPlaying }
+        }
+        await resume("output lost: 5 s back on resume", back: 5) { model.outputLost() }
+        await resume("short pause: same place", back: 0) { model.pause() }
+        await resume("pause over a minute: 3 s back", back: 3, pause: { model.pause() }, wait: 61)
+        await resume("pause over ten minutes: 5 s back", back: 5, pause: { model.pause() }, wait: 601)
+        model.wallClock = clock
+
+        model.sleepDetect = false
+        model.seek(to: 100, exact: true, jump: false); await settle(); model.play(); await wait(5) { model.isPlaying }
+        model.sleep.set(.minutes(1), now: model.now - 40)
+        await sleep(1)
+        check("«Уснул?» off: no fade", model.fade == 1, model.fade)
+        model.store.update(film.path) { $0.sleptAfter = nil }
+        model.sleep.set(.minutes(1), now: model.now - 59.5)
+        await wait(5) { !model.isPlaying }
+        check("«Уснул?» off: the timer pauses, no place is kept", !model.isPlaying && model.store.state(film.path).sleptAfter == nil, "\(String(describing: model.store.state(film.path).sleptAfter))")
+        model.sleepDetect = true
+        model.sleep.set(.off, now: model.now)
+        model.endAction = was
+
+        guard let menu = NSApp.mainMenu else { check("main menu", false, "-"); return }
+        let subs = menu.items.compactMap(\.submenu)
+        let end = subs.flatMap(\.items).first { $0.submenu?.title == L("settings.atEnd") }?.submenu
+        check("menu «At the end» has three choices", end?.items.count == 3, end?.items.map(\.title) ?? [])
+        if let end, end.items.count == 3 {
+            end.performActionForItem(at: 1); end.update()
+            check("menu choice sets and ticks it", model.endAction == .repeatOne && end.items.map(\.state) == [.off, .on, .off], model.endAction)
+            model.endAction = was
+        }
+        let help = subs.last
+        if let help, let at = help.items.firstIndex(where: { $0.title == L("menu.privacy") }) {
+            help.performActionForItem(at: at); await sleep(0.5)
+            let page = NSApp.windows.first { $0.title == L("settings.privacy") && $0.isVisible }
+            check("Help opens the privacy page", page != nil, page?.frame ?? .zero)
+            page?.close()
+        } else { check("Help has Privacy Policy", false, help?.items.map(\.title) ?? []) }
+        window.makeKeyAndOrderFront(nil)
+
+        let windows = NSApp.windowsMenu
+        for code in ["ru", "en"] {
+            language(code)
+            let built = MainMenu.build(target: self, action: #selector(NSObject.copy), tutorial: #selector(NSObject.copy),
+                                       atEnd: #selector(NSObject.copy), privacy: #selector(NSObject.copy))
+            let lines = built.items.compactMap(\.submenu).map { sub in
+                "\(sub.title): " + sub.items.map { $0.submenu.map { "\($0.title) [\($0.items.map(\.title).joined(separator: ", "))]" } ?? $0.title }.filter { !$0.isEmpty }.joined(separator: " | ")
+            }
+            print("MENU \(code)\n" + lines.joined(separator: "\n"))
+            await play(film); model.pause()
+            model.show(.more, index: model.moreItems.firstIndex(of: .atEnd) ?? 0); await sleep(0.5)
+            await snapshot("p3-more-\(code)")
+            model.closeOverlay()
+        }
+        NSApp.windowsMenu = windows
+    }
+
     private func settingsSwitches() async {
         guard let settings = NSApp.windows.first(where: { $0.title == L("key.settings") && $0.isVisible }),
               let view = settings.contentView else { check("settings window", false, "нет окна"); return }
-        func state() -> [Bool] { [model.autoNext, model.remind, model.autoSkipIntro, model.subtitleBox] }
+        func state() -> [Bool] { [model.sleepDetect, model.remind, model.autoSkipIntro, model.subtitleBox] }
         let switches = all(NSControl.self, in: view).filter { $0 is NSSwitch || ($0 as? NSButton)?.cell.map { String(describing: type(of: $0)).contains("Switch") || String(describing: type(of: $0)).contains("Button") } == true }
         var changed: Set<Int> = []
         for control in switches {

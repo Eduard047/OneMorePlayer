@@ -7,10 +7,10 @@ enum PlayerOverlay: Equatable { case map, marks, search, more, sleep, recap }
 
 /// Что лежит в меню «Ещё»: порядок как на iPhone (скорость, отметки, дополнительно).
 enum MoreItem: String, CaseIterable {
-    case slower, faster, night, silence, sleep, marks, markA, markB, cut, bookmark, recap, introStart, introEnd, removeIntro, screenshot, frameBack, frameForward, search, pip, lock, onTop, settings
+    case slower, faster, night, silence, sleep, marks, markA, markB, cut, bookmark, atEnd, recap, introStart, introEnd, removeIntro, screenshot, frameBack, frameForward, search, pip, lock, onTop, settings
 
     var action: PlayerAction? { PlayerAction(rawValue: rawValue) }
-    var name: String { action.map { KeyMap.binding($0).name } ?? L(self == .marks ? "panel.marks" : "panel.removeIntro") }
+    var name: String { action.map { KeyMap.binding($0).name } ?? L(self == .marks ? "panel.marks" : self == .atEnd ? "settings.atEnd" : "panel.removeIntro") }
 }
 
 extension PlayerModel {
@@ -171,9 +171,9 @@ extension PlayerModel {
         case .more:
             let item = moreItems[index]
             // Скорость и кадры жмут по нескольку раз: меню остаётся.
-            let stays: Set<MoreItem> = [.slower, .faster, .frameBack, .frameForward]
+            let stays: Set<MoreItem> = [.slower, .faster, .frameBack, .frameForward, .atEnd]
             if !stays.contains(item) { closeOverlay() }
-            if let action = item.action { perform(action) } else if item == .marks { openMarks() } else { removeIntro() }
+            if let action = item.action { perform(action) } else if item == .marks { openMarks() } else if item == .atEnd { cycleEndAction() } else { removeIntro() }
         case .sleep:
             closeOverlay()
             setSleep(SleepRows.modes[index])

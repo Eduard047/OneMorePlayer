@@ -93,6 +93,75 @@
         }
       }
     },
+    "end.next" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дальше"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Далі"
+          }
+        }
+      }
+    },
+    "end.repeat" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeat"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повтор"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повтор"
+          }
+        }
+      }
+    },
+    "end.stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Стоп"
+          }
+        }
+      }
+    },
     "error.audio" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1778,19 +1847,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Picture in picture"
+            "value" : "Mini window"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Картинка в картинке"
+            "value" : "Мини-окно"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Картинка в картинці"
+            "value" : "Міні-вікно"
           }
         }
       }
@@ -1928,7 +1997,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Пошук за репліками"
+            "value" : "Пошук у репліках"
           }
         }
       }
@@ -2784,6 +2853,29 @@
         }
       }
     },
+    "menu.privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Политика конфиденциальности"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Політика конфіденційності"
+          }
+        }
+      }
+    },
     "menu.quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3227,19 +3319,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bookmarks and marks"
+            "value" : "Marks"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Закладки и отметки"
+            "value" : "Отметки"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Закладки та позначки"
+            "value" : "Позначки"
           }
         }
       }
@@ -3703,25 +3795,25 @@
         }
       }
     },
-    "settings.autoNext" : {
+    "settings.atEnd" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play the next video"
+            "value" : "At the end"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включать следующее видео"
+            "value" : "В конце"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вмикати наступне відео"
+            "value" : "Наприкінці"
           }
         }
       }
@@ -3859,6 +3951,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Крок перемотування"
+          }
+        }
+      }
+    },
+    "settings.sleepDetect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Asleep?”: fade out and keep your place"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Уснул?»: затихать и помнить место"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Заснули?»: стишувати й пам’ятати місце"
           }
         }
       }

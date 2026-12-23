@@ -249,7 +249,20 @@ final class MPVEngine: PlayerEngine {
     }
 
     func selectAudio(_ id: Int) { choose("aid", String(id)) }
-    func selectSubtitle(_ id: Int?) { choose("sid", id.map(String.init) ?? "no") }
+    func selectSubtitle(_ id: Int?) {
+        choose("sid", id.map(String.init) ?? "no")
+        if id != nil { rereadPausedSubtitles() }
+    }
+
+    /// На паузе картинка новой дорожки (PGS) может так и не нарисоваться. Точная перемотка на то же место
+    /// перечитывает субтитры. Не сразу: вместе со сменой дорожки она ушла бы на ключевой кадр.
+    private func rereadPausedSubtitles() {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            guard let self, !self.isPlaying, self.seekTarget == nil, self.duration > 0 else { return }
+            self.seek(to: self.currentTime, exact: true)
+        }
+    }
     /// Перемотка, отданная mpv сразу после смены дорожки, садится на следующий ключевой кадр:
     /// поэтому дорожка, выбранная во время перемотки, ждёт её конца.
     private func choose(_ name: String, _ value: String) {
