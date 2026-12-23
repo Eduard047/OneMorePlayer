@@ -47,6 +47,7 @@
 		C875A4D972E5B9A0DABDEB1F /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C6C7227C302597F697124F2 /* HelpView.swift */; };
 		C8ED6CEA13BE44F7385D4FB7 /* Probe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C82465864D3A2695798C19D /* Probe.swift */; };
 		CA3F590E7BCFC20A7C17FC94 /* Licences.txt in Resources */ = {isa = PBXBuildFile; fileRef = 99483E319BED56A08C576DCC /* Licences.txt */; };
+		CCCE123556AEE6B3C59B6F5F /* SelfTest+Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F707EB410DFF740053B85FC /* SelfTest+Store.swift */; };
 		CE4E4417BC2C11814D08DF11 /* TutorialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3601F273B53CEFBBFD6DA5E4 /* TutorialView.swift */; };
 		DC9B0F237E29152BFB9454ED /* PlayerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7AF6EC7AC00C25D7D7ADB50B /* PlayerCore */; };
 		E34786BBA74BB2594A419EAC /* SmartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D2B3BB80D85CB5F8786862 /* SmartTests.swift */; };
@@ -77,6 +78,7 @@
 		235DBDFBB8ECE354187465E0 /* InputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputView.swift; sourceTree = "<group>"; };
 		2B85776B30F438EFAD823B1E /* NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
 		2C82465864D3A2695798C19D /* Probe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
+		2F707EB410DFF740053B85FC /* SelfTest+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SelfTest+Store.swift"; sourceTree = "<group>"; };
 		2FA4561A1A0AC8D5C6300831 /* VideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoView.swift; sourceTree = "<group>"; };
 		32771E85522FD524090897B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3432A6BA2695FEE474AFBA9B /* SelfTest+Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SelfTest+Library.swift"; sourceTree = "<group>"; };
@@ -261,6 +263,7 @@
 				9C018E21F80A8F89250C1864 /* SelfTest.swift */,
 				3432A6BA2695FEE474AFBA9B /* SelfTest+Library.swift */,
 				C471E39873401D2487B0E8C4 /* SelfTest+Smart.swift */,
+				2F707EB410DFF740053B85FC /* SelfTest+Store.swift */,
 			);
 			path = Debug;
 			sourceTree = "<group>";
@@ -417,6 +420,7 @@
 				1566213D56CFA84CD45AE52B /* SeekTest.swift in Sources */,
 				34635F398ACCD470EBDEF535 /* SelfTest+Library.swift in Sources */,
 				1ACFA4F4F1B5341C15F2D975 /* SelfTest+Smart.swift in Sources */,
+				CCCE123556AEE6B3C59B6F5F /* SelfTest+Store.swift in Sources */,
 				0F8F2A2258A4990D967D41E7 /* SelfTest.swift in Sources */,
 				4DBC1A9DECE0082A162FA7F9 /* SmartViews.swift in Sources */,
 				B03E2D7275C44745CEEAAEF7 /* SoundPopover.swift in Sources */,
@@ -461,7 +465,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -487,7 +491,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OneMore/Info.plist;

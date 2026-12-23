@@ -134,6 +134,14 @@ final class SelfTest {
         // AppKit сам пишет настройки диалога открытия: в конце возвращаем всё как было.
         let domain = Bundle.main.bundleIdentifier ?? ""
         let saved = UserDefaults.standard.persistentDomain(forName: domain) ?? [:]
+        if CommandLine.arguments.contains("--store") {
+            // Настоящие настройки этот прогон не трогает даже при выходе.
+            Task {
+                await storeTour()
+                NSApp.terminate(nil)
+            }
+            return
+        }
         Task {
             await run()
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
@@ -504,7 +512,7 @@ final class SelfTest {
         shots.append((name, result))
     }
 
-    private func write(_ image: CGImage, _ name: String) {
+    func write(_ image: CGImage, _ name: String) {
         let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
         try? data?.write(to: Self.directory.appendingPathComponent(name))
     }

@@ -167,8 +167,8 @@ struct SettingsView: View {
 
 /// Текст политики внутри приложения: сеть для него не нужна.
 struct PrivacyView: View {
-    /// Адрес политики в интернете. Пока пусто, ссылки нет.
-    static let address = ""
+    /// Адрес политики в интернете.
+    static let address = "https://github.com/Eduard047/OneMorePlayer/blob/main/PRIVACY.md"
 
     var body: some View {
         ScrollView {

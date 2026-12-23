@@ -24,7 +24,7 @@ import app.onemore.player.ui.common.row
 import app.onemore.player.ui.common.useAppLanguage
 
 /** Address of the policy on the web. While it is empty no link is shown. */
-const val PRIVACY_URL = ""
+const val PRIVACY_URL = "https://github.com/Eduard047/OneMorePlayer/blob/main/PRIVACY.md"
 
 /** The privacy policy, readable without a network. */
 class PrivacyActivity : Activity() {

@@ -91,9 +91,9 @@ final class MPVCore: @unchecked Sendable {
     func double(_ name: String) -> Double? { string(name).flatMap(Double.init) }
 
     /// screenshot-raw: сборка MPVKit не умеет сохранять PNG сама. Не с главного потока.
-    func screenshot() -> CGImage? {
+    func screenshot(_ mode: String = "video") -> CGImage? {
         withHandle { handle -> CGImage? in
-            let words = [strdup("screenshot-raw"), strdup("video")]
+            let words = [strdup("screenshot-raw"), strdup(mode)]
             defer { words.forEach { free($0) } }
             var args: [UnsafePointer<CChar>?] = words.map { $0.map { UnsafePointer($0) } } + [nil]
             var result = mpv_node()

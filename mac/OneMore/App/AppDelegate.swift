@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if SeekTest.runIfAsked(arguments, extra: extra) { return }
         if arguments.contains("--mute") { extra.append(("mute", "yes")) }
-        let selftest = arguments.first == "--selftest"
+        let selftest = arguments.first == "--selftest" || arguments.first == "--store"
         if selftest {
             arguments.removeFirst()
             extra.append(("mute", "yes"))
