@@ -137,7 +137,8 @@ final class SelfTest {
         Task {
             await run()
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
-            sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") }, columns: 3, name: "sheet2.png")
+            sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
+            sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
             sheet(shots.filter { $0.0.hasPrefix("s45-") }, columns: 3, name: "sheet3.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)
@@ -147,6 +148,8 @@ final class SelfTest {
     }
 
     private func run() async {
+        // «--only smart»: только проверки этапа 5b.
+        if CommandLine.arguments.contains("smart") { await stage5b(); return }
         model.open(file)
         await wait { model.duration > 0 && model.isPlaying }
         check("open", model.duration > 90 && model.isPlaying, "длина \(model.duration)")
@@ -264,6 +267,7 @@ final class SelfTest {
         await snapshot("error")
         await extras()
         await stage45()
+        await stage5b()
     }
 
     // MARK: обучение, справка, звук
@@ -459,6 +463,11 @@ final class SelfTest {
         watchers.forEach(center.removeObserver)
         let timing = String(format: "вход %.2f с, выход ещё %.2f с", (entered ?? start).timeIntervalSince(start),
                             (exited ?? start).timeIntervalSince(entered ?? start))
+        // При заблокированном экране macOS полный экран не включает: это не ошибка плеера.
+        if (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] != nil {
+            print("SELFTEST ПРОПУСК real full screen: экран заблокирован")
+            return
+        }
         check("real full screen and back", exited != nil && abs(window.frame.width - normal.width) < 2,
               "\(timing), рамка до \(NSStringFromRect(normal)) после \(NSStringFromRect(window.frame))")
     }

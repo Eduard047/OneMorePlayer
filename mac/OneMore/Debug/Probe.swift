@@ -1,6 +1,5 @@
 #if DEBUG
 import AppKit
-import Libavfilter
 
 /// Замеры этапа 1. Запуск: One More --probe файл; результат строками в stdout.
 @MainActor
@@ -179,20 +178,6 @@ final class Probe {
         engine.step(frames: -1); await sleep(0.8)
         out("frameStep", String(format: "+%.4f then %.4f", s1 - s0, (Double(await read("time-pos")) ?? 0) - s1))
         engine.play()
-        out("nightOn", await engine.setNightSound(true))
-        let a0 = Double(await read("audio-pts")) ?? 0
-        await sleep(2)
-        out("nightAudioAdvancedS", String(format: "%.1f", (Double(await read("audio-pts")) ?? 0) - a0))
-        out("nightOff", await engine.setNightSound(false))
-        for name in ["acompressor", "alimiter", "silencedetect", "silenceremove", "loudnorm", "dynaudnorm", "ebur128", "scaletempo2"] {
-            out("filter_\(name)", avfilter_get_by_name(name) != nil)
-        }
-        if let core = engine.core {
-            let added = await Task.detached { core.commandSync(["af", "add", "@sil:lavfi=[silencedetect=noise=-30dB:d=0.3]"]) }.value
-            await sleep(4)
-            out("silencedetect", "added \(added >= 0), metadata \(await read("af-metadata/sil"))")
-            await Task.detached { _ = core.commandSync(["af", "remove", "@sil"]) }.value
-        }
         engine.pause()
 
         // Отдельные экземпляры: 24 кадра и весь звук, пока основной жив.
@@ -201,13 +186,6 @@ final class Probe {
         let frames = await Task.detached { Offline.frames(url: url, count: 24) }.value
         out("frames24", String(format: "%d frames in %.2f s", frames.count, Date().timeIntervalSince(start)))
         if let sheet = env["OM_SHEET"] { writeSheet(frames, to: sheet) }
-        let pcm = FileManager.default.temporaryDirectory.appendingPathComponent("om-audio.pcm")
-        start = Date()
-        let ok = await Task.detached { Offline.dumpAudio(url: url, to: pcm) }.value
-        let bytes = (try? FileManager.default.attributesOfItem(atPath: pcm.path)[.size] as? Int) ?? 0
-        out("audioDump", String(format: "%@, %.0f s of audio in %.1f s", ok ? "ok" : "failed", Double(bytes) / 16000, Date().timeIntervalSince(start)))
-        try? FileManager.default.removeItem(at: pcm)
-
         // Открытие и закрытие движка по кругу.
         for _ in 0..<5 {
             guard let extra = MPVEngine(extra: [("mute", "yes")]) else { break }

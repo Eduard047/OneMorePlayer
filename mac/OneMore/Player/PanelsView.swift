@@ -10,7 +10,7 @@ struct OverlayView: View {
         ZStack {
             // Кнопка, а не жест: щелчок мимо карточки должен срабатывать всегда.
             Button { model.closeOverlay() } label: {
-                Color.black.opacity(overlay == .map ? 1 : 0.55).contentShape(Rectangle())
+                Color.black.opacity(overlay == .map || overlay == .recap ? 1 : 0.55).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
@@ -19,6 +19,8 @@ struct OverlayView: View {
             case .marks: ListCard(model: model, title: L("panel.marks")) { MarkRows(model: model) }
             case .search: ListCard(model: model, title: L("key.search"), field: true) { LineRows(model: model) }
             case .more: ListCard(model: model, title: L("panel.more")) { MoreRows(model: model) }
+            case .sleep: ListCard(model: model, title: L("key.sleep")) { SleepRows(model: model) }
+            case .recap: RecapView(model: model)
             }
         }
     }
@@ -190,7 +192,7 @@ private struct ListCard<Rows: View>: View {
     }
 }
 
-private struct PanelRow: View {
+struct PanelRow: View {
     @ObservedObject var model: PlayerModel
     let index: Int
     let text: String
@@ -279,8 +281,9 @@ private struct MoreRows: View {
     @ObservedObject var model: PlayerModel
 
     var body: some View {
-        ForEach(Array(MoreItem.allCases.enumerated()), id: \.element) { index, item in
-            PanelRow(model: model, index: index, text: item.name, key: item.action.map { KeyMap.binding($0).label })
+        ForEach(Array(model.moreItems.enumerated()), id: \.element) { index, item in
+            let on = item == .night && model.nightSound || item == .silence && model.skipSilence || item == .sleep && model.sleep.isOn
+            PanelRow(model: model, index: index, text: item.name + (on ? "  ✓" : ""), key: item.action.map { KeyMap.binding($0).label })
         }
     }
 }

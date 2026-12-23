@@ -12,6 +12,7 @@ enum PlayerAction: String, CaseIterable {
     case subtitles, audioTrack, replay, help, open, library
     // Следующие этапы.
     case map, night, silence, markA, markB, cut, bookmark, search, screenshot, pip, lock
+    case sleep, recap, introStart, introEnd, skipIntro, undoJump, settings
 }
 
 enum KeyGroup: String, CaseIterable { case file, playback, seek, sound, view, help }
@@ -39,6 +40,7 @@ struct KeyBinding {
 
     var name: String {
         if let digit = digit { return L(nameKey, digit * 10) }
+        if action == .back || action == .forward { return L(nameKey, KeyMap.seekStep) }
         return L(nameKey)
     }
 
@@ -48,6 +50,8 @@ struct KeyBinding {
 }
 
 enum KeyMap {
+    /// Шаг стрелок из настроек: по нему называются пункты меню и подсказки.
+    nonisolated(unsafe) static var seekStep = 5
     static let mask: NSEvent.ModifierFlags = [.shift, .control, .option, .command]
 
     private static func key(_ code: Int) -> String { String(UnicodeScalar(code)!) }
@@ -84,16 +88,23 @@ enum KeyMap {
             .init(action: .onTop, keyCode: 17, modifiers: .command, label: "⌘T", menuKey: "t", group: .view),
             .init(action: .help, keyCode: 44, modifiers: .shift, label: "?", menuKey: "?", group: .help),
             .init(action: .map, keyCode: 5, label: "G", menuKey: "g", group: .view),
-            .init(action: .night, keyCode: 45, label: "N", menuKey: "n", group: .sound, ready: false),
-            .init(action: .silence, keyCode: 17, label: "T", menuKey: "t", group: .playback, ready: false),
+            .init(action: .night, keyCode: 45, label: "N", menuKey: "n", group: .sound),
+            .init(action: .silence, keyCode: 17, label: "T", menuKey: "t", group: .playback),
             .init(action: .markA, keyCode: 34, label: "I", menuKey: "i", group: .playback),
             .init(action: .markB, keyCode: 31, label: "O", menuKey: "o", group: .playback),
             .init(action: .cut, keyCode: 7, label: "X", menuKey: "x", group: .playback),
             .init(action: .bookmark, keyCode: 11, label: "B", menuKey: "b", group: .playback),
             .init(action: .search, keyCode: 3, modifiers: .command, label: "⌘F", menuKey: "f", group: .view),
             .init(action: .screenshot, keyCode: 8, label: "C", menuKey: "c", group: .view),
-            .init(action: .pip, keyCode: 35, label: "P", menuKey: "p", group: .view, ready: false),
+            .init(action: .pip, keyCode: 35, label: "P", menuKey: "p", group: .view),
             .init(action: .lock, keyCode: 37, label: "L", menuKey: "l", group: .view),
+            .init(action: .sleep, keyCode: 6, label: "Z", menuKey: "z", group: .playback),
+            .init(action: .recap, keyCode: 9, label: "V", menuKey: "v", group: .playback),
+            .init(action: .introStart, keyCode: 34, modifiers: .shift, label: "⇧I", menuKey: "i", group: .playback),
+            .init(action: .introEnd, keyCode: 31, modifiers: .shift, label: "⇧O", menuKey: "o", group: .playback),
+            .init(action: .skipIntro, keyCode: 36, label: "⏎", menuKey: "\r", group: .playback),
+            .init(action: .undoJump, keyCode: 6, modifiers: .command, label: "⌘Z", menuKey: "z", group: .seek),
+            .init(action: .settings, keyCode: 43, modifiers: .command, label: "⌘,", menuKey: ",", group: .file),
         ]
         let digits: [(PlayerAction, UInt16)] = [
             (.jump0, 29), (.jump1, 18), (.jump2, 19), (.jump3, 20), (.jump4, 21),

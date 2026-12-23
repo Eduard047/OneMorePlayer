@@ -14,7 +14,14 @@ struct PlayerView: View {
         ZStack {
             if model.url == nil { LibraryView(model: model, library: model.library) }
             else { InputArea(model: model) }
-            if model.panel.isVisible && model.url != nil && model.tutorial == nil && !model.locked { ControlsView(model: model) }
+            if model.fade < 1 { Color.black.opacity(1 - model.fade).allowsHitTesting(false) }
+            if model.panel.isVisible && model.url != nil && model.tutorial == nil && !model.locked {
+                if model.compact { CompactControls(model: model) } else { ControlsView(model: model) }
+            }
+            if let kind = model.banners.current, model.url != nil, model.flashText == nil, model.overlay == nil,
+               model.tutorial == nil, !model.locked, !model.compact, model.errorText == nil, model.nextCard == nil {
+                NoticeView(model: model, kind: kind)
+            }
             cards
             if let overlay = model.overlay { OverlayView(model: model, overlay: overlay) }
             if model.locked { lock }
@@ -29,7 +36,7 @@ struct PlayerView: View {
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
         .onContinuousHover { phase in
-            if case .active = phase { model.showPanel() }
+            if case .active = phase { model.mouseMoved() }
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { model.drop($0) }
     }

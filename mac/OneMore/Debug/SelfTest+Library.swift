@@ -137,7 +137,9 @@ extension SelfTest {
         click(648.0 / 720, 24.0 / 405); await sleep(0.6)
         check("«Ещё» button opens menu", model.overlay == .more, "\(String(describing: model.overlay))")
         await snapshot("s45-more")
-        await press(125); await press(125); await press(36)
+        // По названию, а не по счёту: новые строки меню не должны уводить проверку на соседнюю.
+        for _ in 0..<(model.moreItems.firstIndex(of: .marks) ?? 0) { await press(125) }
+        await press(36)
         check("«Ещё» -> marks by keyboard", model.overlay == .marks, "\(String(describing: model.overlay))")
         await snapshot("s45-marks")
         for _ in 0..<4 { await press(125) }

@@ -194,16 +194,4 @@ final class MPVEngine: PlayerEngine {
     func selectAudio(_ id: Int) { core?.set("aid", String(id)) }
     func selectSubtitle(_ id: Int?) { core?.set("sid", id.map(String.init) ?? "no") }
     func addSubtitle(_ url: URL) { core?.command(["sub-add", url.path, "select"]) }
-
-    /// Компрессор поднимает тихую речь, ограничитель не даёт взрывам перескочить потолок.
-    nonisolated static let nightFilter = "@night:lavfi=[acompressor=threshold=-24dB:ratio=4:attack=15:release=250:makeup=6dB,alimiter=limit=0.9:level=disabled]"
-
-    func setNightSound(_ on: Bool) async -> Bool {
-        guard let core else { return false }
-        return await withCheckedContinuation { done in
-            reader.async {
-                done.resume(returning: core.commandSync(["af", on ? "add" : "remove", on ? Self.nightFilter : "@night"]) >= 0)
-            }
-        }
-    }
 }

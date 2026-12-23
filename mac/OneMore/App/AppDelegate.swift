@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import PlayerCore
 import UniformTypeIdentifiers
 
@@ -8,6 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var controller: PlayerWindowController?
     private var nowPlaying: NowPlaying?
     private var pending: URL?
+    private(set) var settingsWindow: NSWindow?
+    private(set) var licencesWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Под тестами приложение только носитель: ни окна, ни mpv.
@@ -52,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if selftest {
             model.moviesFolder = SelfTest.fresh("movies")
             model.picturesFolder = SelfTest.fresh("pictures")
+            model.analysisFolder = SelfTest.fresh("analysis")
         }
 #endif
         let controller = PlayerWindowController(model: model, remembersFrame: remembersFrame)
@@ -61,7 +65,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onOpen = { [weak self] in self?.chooseFile() }
         model.onAdd = { [weak self] in self?.chooseSources() }
         model.onOpenSubtitles = { [weak self] in self?.chooseSubtitles() }
-        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial))
+        model.onOpenSettings = { [weak self] in self?.showSettings() }
+        model.onSettings = { [weak self] in self?.buildMenu() }
+        buildMenu()
         let file = arguments.first { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0) }
 #if DEBUG
         if selftest {
@@ -80,6 +86,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let model, let controller else { pending = first; return }
         controller.window.makeKeyAndOrderFront(nil)
         model.receive(urls)
+    }
+
+    private func buildMenu() {
+        NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial))
+    }
+
+    private func window(_ title: String, _ view: some View, resizable: Bool = false) -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+        window.styleMask = resizable ? [.titled, .closable, .resizable] : [.titled, .closable]
+        window.title = title
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }
+
+    func showSettings() {
+        guard let model else { return }
+        if settingsWindow == nil {
+            settingsWindow = window(L("key.settings"), SettingsView(model: model) { [weak self] in self?.showLicences() })
+        }
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showLicences() {
+        if licencesWindow == nil { licencesWindow = window(L("settings.licences"), LicencesView(), resizable: true) }
+        licencesWindow?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func menuAction(_ sender: NSMenuItem) {
@@ -138,7 +171,7 @@ extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let raw = item.representedObject as? String, let action = PlayerAction(rawValue: raw) else { return true }
         if let model, model.locked { return false }
-        if action == .open || action == .help { return true }
+        if action == .open || action == .help || action == .settings { return true }
         guard let window = controller?.window, window.isKeyWindow, !(window.firstResponder is NSText), let model else { return false }
         if model.url == nil { return [.search, .library, .fullScreen, .exitFullScreen, .onTop].contains(action) }
         if action == .previousVideo { return model.hasPrevious }

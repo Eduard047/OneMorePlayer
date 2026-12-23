@@ -3,14 +3,14 @@ import ImageIO
 import PlayerCore
 import UniformTypeIdentifiers
 
-enum PlayerOverlay: Equatable { case map, marks, search, more }
+enum PlayerOverlay: Equatable { case map, marks, search, more, sleep, recap }
 
 /// Что лежит в меню «Ещё»: порядок как на iPhone (скорость, отметки, дополнительно).
 enum MoreItem: String, CaseIterable {
-    case slower, faster, marks, markA, markB, cut, bookmark, screenshot, frameBack, frameForward, search, lock, onTop
+    case slower, faster, night, silence, sleep, marks, markA, markB, cut, bookmark, recap, introStart, introEnd, removeIntro, screenshot, frameBack, frameForward, search, pip, lock, onTop, settings
 
-    var action: PlayerAction? { self == .marks ? nil : PlayerAction(rawValue: rawValue) }
-    var name: String { action.map { KeyMap.binding($0).name } ?? L("panel.marks") }
+    var action: PlayerAction? { PlayerAction(rawValue: rawValue) }
+    var name: String { action.map { KeyMap.binding($0).name } ?? L(self == .marks ? "panel.marks" : "panel.removeIntro") }
 }
 
 extension PlayerModel {
@@ -23,6 +23,16 @@ extension PlayerModel {
         applyLoop()
         savedFile = nil
         query = ""
+        cancelAnalysis()
+        banners.removeAll()
+        sleptTarget = nil
+        returnTarget = nil
+        recapPosition = nil
+        recapImages = [:]
+        intro = nil
+        introStart = nil
+        introSkipper = IntroSkipper()
+        skippedSeconds = 0
     }
 
     func closeOverlay() {
@@ -31,7 +41,7 @@ extension PlayerModel {
         overlay = nil
     }
 
-    private func show(_ new: PlayerOverlay, index: Int = 0) {
+    func show(_ new: PlayerOverlay, index: Int = 0) {
         guard tutorial == nil else { return }
         helpShown = false
         soundShown = false
@@ -96,7 +106,9 @@ extension PlayerModel {
         case .map: return mapTimes.count
         case .marks: return Self.markRows + bookmarks.count
         case .search: return searchResults.count
-        case .more: return MoreItem.allCases.count
+        case .more: return moreItems.count
+        case .sleep: return SleepRows.modes.count
+        case .recap: return recapTimes.count
         case nil: return 0
         }
     }
@@ -109,15 +121,15 @@ extension PlayerModel {
             setMapCount(FrameMap.densities[min(max(at + (code == 24 ? 1 : -1), 0), FrameMap.densities.count - 1)])
             return true
         }
-        let row = overlay == .map ? mapColumns : 1
+        let row = overlay == .map ? mapColumns : overlay == .recap ? 3 : 1
         var step = 0
         switch code {
-        case 53: closeOverlay(); return true
+        case 53: overlay == .recap ? closeRecap() : closeOverlay(); return true
         case 126: step = -row
         case 125: step = row
         case 123, 124:
             // В поле поиска боковые стрелки двигают курсор; в списках не мотают под панелью.
-            guard overlay == .map else { return overlay != .search }
+            guard overlay == .map || overlay == .recap else { return overlay != .search }
             step = code == 123 ? -1 : 1
         case 36, 76: activate(overlayIndex); return true
         case 49: guard overlay != .search else { return false }; activate(overlayIndex); return true
@@ -156,13 +168,31 @@ extension PlayerModel {
             closeOverlay()
             seek(to: time, exact: true)
         case .more:
-            let item = MoreItem.allCases[index]
+            let item = moreItems[index]
             // Скорость и кадры жмут по нескольку раз: меню остаётся.
             let stays: Set<MoreItem> = [.slower, .faster, .frameBack, .frameForward]
             if !stays.contains(item) { closeOverlay() }
-            if let action = item.action { perform(action) } else { openMarks() }
+            if let action = item.action { perform(action) } else if item == .marks { openMarks() } else { removeIntro() }
+        case .sleep:
+            closeOverlay()
+            setSleep(SleepRows.modes[index])
+        case .recap:
+            let time = recapTimes[index]
+            closeOverlay()
+            seek(to: time, exact: true)
+            play()
         case nil: break
         }
+    }
+
+    var moreItems: [MoreItem] { MoreItem.allCases.filter { $0 != .removeIntro || intro != nil } }
+
+    func openSleep() { if ready { show(.sleep, index: SleepRows.modes.firstIndex(of: sleep.mode) ?? 0) } }
+
+    func closeRecap() {
+        guard overlay == .recap else { return }
+        closeOverlay()
+        play()
     }
 
     func openMarks() {

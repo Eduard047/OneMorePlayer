@@ -71,6 +71,41 @@ final class PlayerModel: ObservableObject {
     var moviesFolder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
     var picturesFolder = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
 
+    // Умные функции (PlayerModel+Smart).
+    @Published var nightSound = false
+    @Published var skipSilence = false
+    @Published var analysis: AudioAnalysis?
+    @Published var banners = BannerBoard()
+    @Published var sleep = SleepTimer()
+    @Published var fade = 1.0
+    @Published var intro: IntroMarker?
+    @Published var recapImages: [Int: CGImage] = [:]
+    @Published var recapTimes: [Double] = []
+    @Published var compact = false
+    @Published var seekStep = 5 { didSet { defaults.set(seekStep, forKey: "seekStep"); KeyMap.seekStep = seekStep; onSettings?() } }
+    @Published var autoNext = true { didSet { defaults.set(autoNext, forKey: "autoNext") } }
+    @Published var remind = true { didSet { defaults.set(remind, forKey: "recap") } }
+    @Published var autoSkipIntro = false { didSet { defaults.set(autoSkipIntro, forKey: "autoSkipIntro") } }
+    @Published var subtitleBox = false { didSet { defaults.set(subtitleBox, forKey: "subtitleBox"); applySubtitleLook() } }
+    let gain = GainDriver()
+    var gainCurve: GainCurve?
+    var silentSpans: [TimeSpan] = []
+    var skippedSeconds = 0.0
+    var analysisCancel: Offline.Flag?
+    var analysisFolder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("app.onemore.player.mac/analysis")
+    var lastAction = LastAction()
+    var sleptTarget: Double?
+    var returnTarget: Double?
+    var recapPosition: Double?
+    var introStart: Double?
+    var introSkipper = IntroSkipper()
+    private var dragOrigin: Double?
+    private var mouse = NSPoint.zero
+    var onToggleCompact: (() -> Void)?
+    var onSettings: (() -> Void)?
+    var onOpenSettings: (() -> Void)?
+    var replayIdle: Bool { replay == nil }
+
     private var series = SeekAccumulator()
     private var autoAdvance = AutoAdvance()
     private var resumeGate = ResumeGate()
@@ -101,6 +136,15 @@ final class PlayerModel: ObservableObject {
         engine.volume = volume
         subtitleScale = defaults.object(forKey: "subtitleScale") as? Double ?? 1
         engine.setSubtitle(scale: subtitleScale, shift: 0)
+        nightSound = defaults.bool(forKey: "nightSound")
+        skipSilence = defaults.bool(forKey: "skipSilence")
+        seekStep = defaults.object(forKey: "seekStep") as? Int ?? 5
+        KeyMap.seekStep = seekStep
+        autoNext = defaults.object(forKey: "autoNext") as? Bool ?? true
+        remind = defaults.object(forKey: "recap") as? Bool ?? true
+        autoSkipIntro = defaults.bool(forKey: "autoSkipIntro")
+        subtitleBox = defaults.bool(forKey: "subtitleBox")
+        applySubtitleLook()
         engine.onEvent = { [weak self] event in self?.handle(event) }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -182,7 +226,7 @@ final class PlayerModel: ObservableObject {
         }
     }
 
-    private var memoryKey: String? { url?.deletingLastPathComponent().path }
+    var memoryKey: String? { url?.deletingLastPathComponent().path }
 
     private func loaded(duration d: Double, size: CGSize) {
         guard let url else { return }
@@ -203,6 +247,18 @@ final class PlayerModel: ObservableObject {
             flash(L("flash.resumed", TimeFormat.clock(resume)), seconds: 3)
         }
         bookmarks = store.state(url.path).bookmarks
+        let previous = store.state(url.path)
+        intro = memoryKey.flatMap { store.intro(folder: $0) }
+        if let slept = previous.sleptAfter, slept < d {
+            sleptTarget = slept
+            post(.sleptAfter, duration: 15)
+            store.update(url.path) { $0.sleptAfter = nil }
+        }
+        if remind, let resume = ResumeRules.resumePosition(saved: saved, duration: d),
+           Recap.shouldOffer(lastOpened: previous.lastOpened, now: Date(), resumePosition: resume) {
+            recapPosition = resume
+            post(.recap, duration: 15)
+        }
         store.update(url.path) { $0.lastOpened = Date(); $0.duration = d }
         store.save()
         engine.play()
@@ -241,6 +297,7 @@ final class PlayerModel: ObservableObject {
             }
             tracks = list
             onChange?()
+            needAnalysis()
         }
     }
 
@@ -269,6 +326,8 @@ final class PlayerModel: ObservableObject {
         if time != position { position = time }
         resumeGate.observe(time)
         if let plan = replay, Replay.isFinished(plan, position: time) || Replay.wasLeft(plan, position: time) { endReplay() }
+        updateIntro(time)
+        skipSilenceIfNeeded(time)
         if isPlaying && now - lastSave >= ResumeRules.saveEvery { save() }
     }
 
@@ -279,8 +338,9 @@ final class PlayerModel: ObservableObject {
         position = duration
         save()
         showPanel()
+        if sleep.mode == .endOfVideo { expireSleep(); return }
         guard let id = queueInfo.next else { return }
-        let countdown = queueInfo.isSeries && autoAdvance.allowsCountdown
+        let countdown = autoNext && queueInfo.isSeries && autoAdvance.allowsCountdown
         nextCard = NextCard(url: URL(fileURLWithPath: id), secondsLeft: countdown ? AutoAdvance.countdownSeconds : nil)
         countdownEnd = now + Double(AutoAdvance.countdownSeconds)
     }
@@ -288,6 +348,11 @@ final class PlayerModel: ObservableObject {
     private func tick() {
         let time = now
         mutatePanel { _ = $0.tick(now: time) }
+        var board = banners
+        board.update(now: time)
+        if board != banners { banners = board }
+        lastAction.settle(id: url?.path ?? "", position: position)
+        tickSleep()
         if seekBadge != nil && time >= badgeEnd { seekBadge = nil }
         if flashText != nil && time >= flashEnd { flashText = nil }
         if savedFile != nil && time >= savedEnd { savedFile = nil }
@@ -335,18 +400,21 @@ final class PlayerModel: ObservableObject {
     /// Человек что-то сделал сам: серии не переключаются без спроса.
     func userTouched() {
         autoAdvance.userTouched()
+        noteActivity()
         mutatePanel { $0.interaction(now: now) }
     }
 
     // MARK: перемотка
 
-    func seek(to time: Double, exact: Bool) {
+    func seek(to time: Double, exact: Bool, jump: Bool = true) {
         guard ready, duration > 0 else { return }
         userTouched()
         nextCard = nil
         resumeGate.userMoved()
         let target = releaseTarget(clampTime(time, duration: duration), duration: duration, playing: isPlaying)
+        if jump && dragOrigin == nil { noteJump(from: position, to: target) }
         engine.seek(to: target, exact: exact)
+        gain.jump(to: target)
         position = target
         onChange?()
     }
@@ -363,7 +431,14 @@ final class PlayerModel: ObservableObject {
     /// Ведение по полосе: пока ведут, кадры приблизительные, на отпускании точный.
     func scrub(to fraction: Double, finished: Bool) {
         series.reset()
-        seek(to: min(max(fraction, 0), 1) * duration, exact: finished)
+        let target = min(max(fraction, 0), 1) * duration
+        if !finished && dragOrigin == nil { dragOrigin = position }
+        let origin = dragOrigin
+        seek(to: target, exact: finished, jump: origin == nil)
+        if finished {
+            dragOrigin = nil
+            if let origin { noteJump(from: origin, to: target) }
+        }
     }
 
     func togglePlay() {
@@ -386,6 +461,7 @@ final class PlayerModel: ObservableObject {
         userTouched()
         volume = (min(max(value, 0), 2) * 100).rounded() / 100
         engine.volume = volume
+        updateGain()
         defaults.set(volume, forKey: "volume")
         if muted { toggleMute() }
         flash(L("flash.volume", Int((volume * 100).rounded())))
@@ -396,6 +472,13 @@ final class PlayerModel: ObservableObject {
         muted.toggle()
         engine.core?.set("mute", muted ? "yes" : "no")
         if muted { flash(L("flash.muted")) }
+    }
+
+    /// Движение мыши: только настоящее, а не перерисовка под стоящим курсором.
+    func mouseMoved() {
+        let now = NSEvent.mouseLocation
+        if now != mouse { mouse = now; userActivity() }
+        showPanel()
     }
 
     private func changeSpeed(_ value: Double) {
@@ -423,6 +506,8 @@ final class PlayerModel: ObservableObject {
         userTouched()
         engine.selectAudio(id)
         tracks.selectedAudio = id
+        cancelAnalysis()
+        needAnalysis()
         remember { $0.audioLanguage = track.language; $0.audioName = track.name }
         flash(L("flash.audio", track.name))
     }
@@ -511,6 +596,7 @@ final class PlayerModel: ObservableObject {
             if done { _ = onExitFullScreen?() }
             return
         }
+        userActivity()
         if !isRepeat { tutorial?.pressed(action) }
         perform(action)
     }
@@ -630,14 +716,15 @@ final class PlayerModel: ObservableObject {
                 else if onExitFullScreen?() != true { library.up() }
             case .fullScreen: onToggleFullScreen?()
             case .onTop: onToggleOnTop?()
+            case .settings: onOpenSettings?()
             default: break
             }
             return
         }
         switch action {
         case .playPause, .playPauseK: togglePlay()
-        case .back: seek(by: -5)
-        case .forward: seek(by: 5)
+        case .back: seek(by: -Double(seekStep))
+        case .forward: seek(by: Double(seekStep))
         case .backSmall: seek(by: -1)
         case .forwardSmall: seek(by: 1)
         case .backBig: seek(by: -30)
@@ -680,12 +767,23 @@ final class PlayerModel: ObservableObject {
         case .search: openSearch()
         case .screenshot: snapshotFrame()
         case .lock: lock()
-        case .night, .silence, .pip: break
+        case .night: toggleNightSound()
+        case .silence: toggleSkipSilence()
+        case .pip: toggleCompact()
+        case .sleep: overlay == .sleep ? closeOverlay() : openSleep()
+        case .recap: overlay == .recap ? closeRecap() : showRecap()
+        case .introStart: markIntroStart()
+        case .introEnd: markIntroEnd()
+        case .skipIntro: skipIntro()
+        case .undoJump: undoJump()
+        case .settings: onOpenSettings?()
         }
     }
 
     func shutdown(completion: @escaping () -> Void) {
         save()
+        analysisCancel?.set()
+        gain.stop()
         ticker?.invalidate()
         engine.shutdown(completion: completion)
     }

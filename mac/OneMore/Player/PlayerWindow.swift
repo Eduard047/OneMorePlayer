@@ -9,6 +9,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     private let model: PlayerModel
     private var monitor: Any?
     private var ratio: CGFloat = 0
+    private var restore: (frame: NSRect, level: NSWindow.Level)?
 
     /// Подменяются самопроверкой: её окно не получает фокус.
     var isFront: () -> Bool = { false }
@@ -59,7 +60,11 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
             window.level = window.level == .floating ? .normal : .floating
         }
 
-        model.onScreen = { [weak self] library in self?.screen(library) }
+        model.onToggleCompact = { [weak self] in self?.compact(self?.restore == nil) }
+        model.onScreen = { [weak self] library in
+            if library { self?.compact(false) }
+            self?.screen(library)
+        }
         screen(model.url == nil)
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
@@ -150,12 +155,36 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         window.setFrame(frame, display: true)
     }
 
+    /// «Картинка в картинке»: то же окно маленьким, в углу и поверх всех.
+    private func compact(_ on: Bool) {
+        guard on != (restore != nil), !window.styleMask.contains(.fullScreen),
+              let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        if on {
+            restore = (window.frame, window.level)
+            let ratio = ratio > 0 ? ratio : 16.0 / 9
+            let width: CGFloat = 384, height = (width / ratio).rounded()
+            model.compact = true
+            window.contentMinSize = NSSize(width: 240, height: 100)
+            window.level = .floating
+            window.collectionBehavior.insert(.canJoinAllSpaces)
+            window.setFrame(NSRect(x: screen.maxX - width - 16, y: screen.minY + 16, width: width, height: height), display: true)
+        } else if let old = restore {
+            restore = nil
+            model.compact = false
+            window.contentMinSize = NSSize(width: 480, height: 270)
+            window.level = old.level
+            window.collectionBehavior.remove(.canJoinAllSpaces)
+            window.setFrame(old.frame, display: true)
+        }
+    }
+
     private func showChrome(_ visible: Bool) {
         window.standardWindowButton(.closeButton)?.superview?.animator().alphaValue = visible ? 1 : 0
         if !visible && model.isPlaying && isFront() { hideCursor() }
     }
 
     func windowWillEnterFullScreen(_ notification: Notification) {
+        compact(false)
         // С заданными пропорциями полный экран не занимает весь дисплей.
         window.resizeIncrements = NSSize(width: 1, height: 1)
     }

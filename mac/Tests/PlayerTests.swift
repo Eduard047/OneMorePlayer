@@ -27,7 +27,6 @@ final class KeyMapTests: XCTestCase {
         XCTAssertEqual(KeyMap.match(keyCode: 124, modifiers: [])?.action, .forward)
         XCTAssertEqual(KeyMap.match(keyCode: 124, modifiers: [.shift, .numericPad, .function])?.action, .forwardSmall)
         XCTAssertEqual(KeyMap.match(keyCode: 124, modifiers: .command)?.action, .nextVideo)
-        XCTAssertNil(KeyMap.match(keyCode: 45, modifiers: []), "ночной звук ещё не готов")
         XCTAssertEqual(KeyMap.match(keyCode: 5, modifiers: [])?.action, .map)
         XCTAssertNil(KeyMap.match(keyCode: 13, modifiers: .command), "⌘W остаётся системе")
     }

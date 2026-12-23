@@ -48,5 +48,4 @@ protocol PlayerEngine: AnyObject {
     func selectAudio(_ id: Int)
     func selectSubtitle(_ id: Int?)
     func addSubtitle(_ url: URL)
-    func setNightSound(_ on: Bool) async -> Bool
 }

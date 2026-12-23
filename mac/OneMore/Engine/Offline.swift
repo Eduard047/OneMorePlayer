@@ -13,7 +13,7 @@ enum Offline {
     /// Кадры по ключевым точкам через программный вывод mpv в память.
     /// `each` получает номер кадра, картинку и длину видео; false прекращает работу.
     static func frames(url: URL, count: Int, width: Int = 320, height: Int = 180,
-                       first: Int = 0, step: Int = 1, each: (Int, CGImage, Double) -> Bool) {
+                       first: Int = 0, step: Int = 1, times: [Double]? = nil, each: (Int, CGImage, Double) -> Bool) {
         let restart = DispatchSemaphore(value: 0)
         let done = DispatchSemaphore(value: 0)
         let failed = Flag()
@@ -69,7 +69,7 @@ enum Offline {
         core.command(["loadfile", url.path])
         guard arrived(10), !failed.value, let duration = core.double("duration") else { return }
         for i in Swift.stride(from: first, to: count, by: step) {
-            core.command(["seek", String(duration * (Double(i) + 0.5) / Double(count)), "absolute+keyframes"])
+            core.command(["seek", String(times?[i] ?? duration * (Double(i) + 0.5) / Double(count)), "absolute+keyframes"])
             guard arrived(5) else { continue }
             _ = mpv_render_context_update(render)
             let result = draw()
@@ -102,22 +102,51 @@ enum Offline {
         var value: Bool { lock.lock(); defer { lock.unlock() }; return on }
     }
 
-    /// Весь звук в моно 8 кГц s16 быстрее реального времени: сырьё для пропуска тишины.
-    static func dumpAudio(url: URL, to output: URL, timeout: Double = 300) -> Bool {
-        let ended = DispatchSemaphore(value: 0)
-        var failed = false
+    /// Весь звук в стерео 48 кГц s16 быстрее реального времени, через канал: на диск ничего не пишется.
+    /// false, если отменено, звука нет или вышло время.
+    static func audio(url: URL, track: Int?, cancel: Flag, timeout: Double = 600,
+                      chunk: (UnsafeBufferPointer<Int16>) -> Void) -> Bool {
+        let pipe = FileManager.default.temporaryDirectory.appendingPathComponent("om-" + UUID().uuidString).path
+        guard mkfifo(pipe, 0o600) == 0 else { return false }
+        defer { unlink(pipe) }
+        // Свой «писатель» держит канал открытым, пока mpv не вышел: чтение ждёт данных без опроса.
+        let input = open(pipe, O_RDONLY | O_NONBLOCK)
+        guard input >= 0 else { return false }
+        defer { close(input) }
+        let keeper = open(pipe, O_WRONLY)
+        guard keeper >= 0 else { return false }
+        _ = fcntl(input, F_SETFL, 0)
+        let ended = Flag(), failed = Flag(), late = Flag()
         guard let core = MPVCore(options: common + [
-            ("vid", "no"), ("sid", "no"), ("vo", "null"), ("untimed", "yes"),
-            ("ao", "pcm"), ("ao-pcm-file", output.path), ("ao-pcm-waveheader", "no"),
-            ("audio-samplerate", "8000"), ("audio-channels", "mono"), ("audio-format", "s16"),
+            ("vid", "no"), ("sid", "no"), ("vo", "null"), ("untimed", "yes"), ("aid", track.map(String.init) ?? "auto"),
+            ("ao", "pcm"), ("ao-pcm-file", pipe), ("ao-pcm-waveheader", "no"),
+            ("audio-samplerate", String(AudioAnalysis.rate)), ("audio-channels", "stereo"), ("audio-format", "s16"),
         ], handler: { event in
-            if case .endFile(let error) = event { failed = error != nil; ended.signal() }
-        }) else { return false }
+            if case .endFile(let error) = event {
+                if error != nil { failed.set() }
+                ended.set()
+            }
+        }) else { close(keeper); return false }
         core.command(["loadfile", url.path])
-        let inTime = ended.wait(timeout: .now() + timeout) == .success
-        let done = DispatchSemaphore(value: 0)
-        core.quit { done.signal() }
-        _ = done.wait(timeout: .now() + 10)
-        return inTime && !failed
+        // Конец файла, отмену и срок ждёт отдельный поток. Читать надо и после остановки: иначе mpv повиснет на записи.
+        Thread.detachNewThread {
+            let deadline = DispatchTime.now() + timeout
+            while !cancel.value && !ended.value && DispatchTime.now() < deadline { usleep(20_000) }
+            if !ended.value && !cancel.value { late.set() }
+            core.quit { close(keeper) }
+        }
+        var buffer = [Int16](repeating: 0, count: 32768)
+        var odd = 0, total = 0
+        while true {
+            let n = buffer.withUnsafeMutableBytes { read(input, $0.baseAddress! + odd, $0.count - odd) }
+            if n < 0 && errno == EINTR { continue }
+            guard n > 0 else { break }
+            let bytes = odd + n, whole = bytes / 2
+            if !cancel.value { buffer.withUnsafeBufferPointer { chunk(UnsafeBufferPointer(rebasing: $0[0..<whole])) } }
+            total += whole
+            odd = bytes % 2
+            if odd == 1 { buffer.withUnsafeMutableBytes { $0[0] = $0[whole * 2] } }
+        }
+        return !late.value && !cancel.value && !failed.value && total > 0
     }
 }
