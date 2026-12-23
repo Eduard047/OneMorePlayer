@@ -1,7 +1,10 @@
 package app.onemore.player.core
 
-/** Everything that can ask for the one notice spot, the most important first. */
-enum class NoticeKind { ERROR, WARNING, MESSAGE, INTRO, UNDO, SLEEP, INTRO_END, RECAP, RESUME, SUBTITLES, BARS, HINT }
+/**
+ * Everything that can ask for the one notice spot, the most important first. The warning stays until
+ * closed, so whatever the viewer has just caused, and whatever runs out by itself, goes above it.
+ */
+enum class NoticeKind { ERROR, MESSAGE, UNDO, INTRO, SLEEP, INTRO_END, RECAP, RESUME, WARNING, SUBTITLES, BARS, HINT }
 
 /** One spot for notices: several may be pending, only the most important one shows. */
 class NoticeBoard {
@@ -33,7 +36,16 @@ class NoticeBoard {
     /** The notice to show at [now], or null. */
     fun current(now: Long): NoticeKind? {
         pending.entries.removeAll { entry -> entry.value.until?.let { now >= it } == true }
-        return pending.keys.minOrNull()
+        val top = pending.keys.minOrNull()
+        // The way back must not run out unseen: under another notice it does not count down.
+        pending[NoticeKind.UNDO]?.let { undo ->
+            if (top != NoticeKind.UNDO) {
+                undo.until = null
+            } else if (undo.until == null && !held) {
+                undo.until = undo.durationMs?.let { now + it }
+            }
+        }
+        return top
     }
 
     /** When [current] may change without anything being posted. */

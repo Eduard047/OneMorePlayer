@@ -335,6 +335,8 @@ class PlaybackController(private val context: Context, private val graph: Graph)
     }
 
     private fun changed() {
+        // The ticker stands still while paused, and the skip button belongs to the position.
+        if (!released && !engine.isPlaying) introVisible = loaded && introCovers(positionMs)
         listeners.toList().forEach { it.onPlaybackChanged() }
     }
 
@@ -1615,10 +1617,13 @@ class PlaybackController(private val context: Context, private val graph: Graph)
         seekTo(end, offerUndo = false)
     }
 
+    private fun introCovers(position: Long): Boolean =
+        intro?.let { it.appliesTo(itemKey, durationMs) && it.covers(position) } == true
+
     private fun updateIntro(position: Long) {
         val current = intro
-        val visible = current != null && current.appliesTo(itemKey, durationMs) && current.covers(position)
-        if (visible && settings.introAutoSkip && !introAutoDone) {
+        val visible = introCovers(position)
+        if (current != null && visible && settings.introAutoSkip && !introAutoDone) {
             // Only once per video, so that going back to watch the intro works.
             introAutoDone = true
             introVisible = false

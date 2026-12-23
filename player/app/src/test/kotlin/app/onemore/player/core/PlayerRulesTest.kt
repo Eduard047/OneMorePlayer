@@ -104,6 +104,9 @@ class PlayerRulesTest {
         board.post(NoticeKind.ERROR, 200)
         assertEquals(NoticeKind.ERROR, board.current(200))
         board.dismiss(NoticeKind.ERROR)
+        // The way back runs out, so it goes above the skip button, which stays.
+        assertEquals(NoticeKind.UNDO, board.current(200))
+        board.dismiss(NoticeKind.UNDO)
         assertEquals(NoticeKind.INTRO, board.current(200))
         board.dismiss(NoticeKind.INTRO)
         assertEquals(5_000L, board.nextExpiry())
@@ -121,8 +124,8 @@ class PlayerRulesTest {
     fun priorityIsTheOneFromTheSpecification() {
         val wanted = listOf(
             NoticeKind.ERROR,
-            NoticeKind.INTRO,
             NoticeKind.UNDO,
+            NoticeKind.INTRO,
             NoticeKind.SLEEP,
             NoticeKind.RECAP,
             NoticeKind.RESUME,

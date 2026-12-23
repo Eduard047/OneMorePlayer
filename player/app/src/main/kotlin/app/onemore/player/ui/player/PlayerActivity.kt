@@ -84,6 +84,8 @@ class PlayerActivity :
     private var bare = false
     private var shownUri: String? = null
     private var warningDismissed = false
+    /** The video whose warning was closed before the activity was recreated. */
+    private var warningClosedFor: String? = null
     private var swallowTouch = false
     private var resumeAfterDialog = false
     private var pendingStorage: (() -> Unit)? = null
@@ -171,6 +173,7 @@ class PlayerActivity :
             playerWindow.brightness = savedInstanceState.getFloat(STATE_BRIGHTNESS, -1f)
             pickedFor = savedInstanceState.getString(STATE_PICKED_FOR)
             pickedFolder = savedInstanceState.getLong(STATE_PICKED_FOLDER)
+            warningClosedFor = savedInstanceState.getString(STATE_WARNING_CLOSED)
         }
         subtitleStyleChanged()
         playback.addListener(this)
@@ -296,6 +299,7 @@ class PlayerActivity :
             // Leaving pauses unless background playback is on, so coming back finds it paused.
             outState.putBoolean(STATE_PAUSED, !settings.background || !playback.isPlayRequested)
         }
+        if (warningDismissed) outState.putString(STATE_WARNING_CLOSED, shownUri)
         outState.putString(STATE_PICKED_FOR, pickedFor)
         outState.putLong(STATE_PICKED_FOLDER, pickedFolder)
         outState.putInt(STATE_ORIENTATION, playerWindow.orientationMode.ordinal)
@@ -391,7 +395,8 @@ class PlayerActivity :
         val item = playback.item ?: return
         if (item.uri != shownUri) {
             shownUri = item.uri
-            warningDismissed = false
+            warningDismissed = item.uri == warningClosedFor
+            warningClosedFor = null
             features.itemChanged()
             // Every open panel lists times, tracks or frames of the video that has just gone.
             panels.close()
@@ -1261,6 +1266,7 @@ class PlayerActivity :
         private const val STATE_LOCKED = "locked"
         private const val STATE_PAUSED = "paused"
         private const val STATE_PICKED_FOR = "picked_for"
+        private const val STATE_WARNING_CLOSED = "warningClosed"
         private const val STATE_PICKED_FOLDER = "picked_folder"
 
         fun intent(context: Context, item: VideoItem): Intent =
