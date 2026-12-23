@@ -31,9 +31,30 @@ struct SettingsForm: View {
                     Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                         .foregroundColor(.secondary)
                 }
+                NavigationLink("Конфиденциальность") { PrivacyView() }
             }
         }
         .navigationTitle("Настройки")
+    }
+}
+
+/// Текст политики внутри приложения: сеть для него не нужна.
+struct PrivacyView: View {
+    /// Адрес политики в интернете. Пока пусто, ссылки нет.
+    static let address = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("privacy.text").textSelection(.enabled)
+                if !Self.address.isEmpty, let url = URL(string: Self.address) {
+                    Link(Self.address, destination: url)
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Конфиденциальность")
     }
 }
 

@@ -4706,6 +4706,50 @@
           }
         }
       }
+    },
+    "Конфиденциальность" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфиденциальность"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конфіденційність"
+          }
+        }
+      }
+    },
+    "privacy.text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More plays the videos you have on your own device. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app does not use the network.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose, including the videos in Photos that you give access to. While the sleep timer is ending, the motion sensor may be used to notice a shake; nothing is recorded.\n\nWhat the app stores on the device: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, and preview images. A frame or clip you save goes to your Photos.\n\nWhen data leaves the device: only when you do it yourself, for example by sharing a clip with an app you choose. Your device’s own backup service (such as iCloud backup) may copy the app’s data under its own terms; you control it in Settings.\n\nDeleting data: deleting the app removes its stored data. Saved frames and clips stay with your other files. You can withdraw access to videos or Photos in Settings at any time."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More проигрывает видео, которые лежат на вашем устройстве. Мы не собираем, не отправляем, не продаём и не передаём личные данные. Здесь нет учётной записи, рекламы, статистики и слежки. Приложение не выходит в сеть.\n\nЧто приложение читает: только видео, папки и файлы субтитров, которые вы разрешили или выбрали, в том числе видео из «Фото», к которым вы дали доступ. Когда истекает таймер сна, может использоваться датчик движения, чтобы заметить встряхивание; ничего не записывается.\n\nЧто хранится на устройстве: место остановки в каждом видео, закладки, отметки заставки, настройки, выбранные субтитры и дорожки, картинки предпросмотра. Сохранённый кадр или отрезок попадает в «Фото».\n\nКогда данные покидают устройство: только по вашему действию, например когда вы сами отправляете отрезок. Резервное копирование устройства (например, iCloud) может копировать данные приложения по своим правилам; оно настраивается в системе.\n\nУдаление данных: удаление приложения стирает его данные. Сохранённые кадры и отрезки остаются среди ваших файлов. Доступ к видео и «Фото» можно отозвать в настройках системы."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One More відтворює відео, що є на вашому пристрої. Ми не збираємо, не надсилаємо, не продаємо й не передаємо особисті дані. Тут немає облікового запису, реклами, статистики та стеження. Застосунок не виходить у мережу.\n\nЩо застосунок читає: лише відео, папки та файли субтитрів, які ви дозволили чи вибрали, зокрема відео з «Фото», до яких ви надали доступ. Коли спливає таймер сну, може використовуватися датчик руху, щоб помітити струшування; нічого не записується.\n\nЩо зберігається на пристрої: місце зупинки в кожному відео, закладки, позначки заставки, налаштування, вибрані субтитри та доріжки, зображення попереднього перегляду. Збережений кадр чи уривок потрапляє до «Фото».\n\nКоли дані залишають пристрій: лише з вашої дії, наприклад коли ви самі надсилаєте уривок. Резервне копіювання пристрою (наприклад, iCloud) може копіювати дані застосунку за власними правилами; воно налаштовується в системі.\n\nВидалення даних: видалення застосунку стирає його дані. Збережені кадри та уривки лишаються серед ваших файлів. Доступ до відео й «Фото» можна відкликати в налаштуваннях системи."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
