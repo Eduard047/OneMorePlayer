@@ -192,6 +192,33 @@ extension SelfTest {
         model.seekStep = 5
         app?.settingsWindow?.close()
 
+        window.setFrame(NSRect(x: 40, y: 80, width: 960, height: 540), display: true)
+        let shape = model.videoSize
+        model.onVideoSize?(CGSize(width: 1080, height: 1920))
+        model.onVideoSize?(CGSize(width: 1920, height: 1080))
+        check("после вертикального видео окно прежнего размера", abs(window.frame.width - 960) < 2, window.frame)
+        model.onVideoSize?(shape)
+
+        let line = SelfTest.directory.appendingPathComponent("lift.srt")
+        try? "1\n00:00:00,000 --> 09:00:00,000\nСубтитры стоят над панелью\n".write(to: line, atomically: true, encoding: .utf8)
+        model.engine.addSubtitle(line)
+        model.showPanel()
+        await sleep(0.8)
+        let lifted = await read("sub-pos")
+        await shot5b("subtitles-over-panel")
+        window.setFrame(NSRect(x: 40, y: 80, width: 480, height: 270), display: true)
+        model.showPanel()
+        await sleep(0.8)
+        await shot5b("subtitles-over-panel-small")
+        window.setFrame(NSRect(x: 40, y: 80, width: 960, height: 540), display: true)
+        model.togglePanel()
+        await sleep(0.5)
+        let lowered = await read("sub-pos")
+        check("субтитры поднимаются над панелью и опускаются", (lifted ?? 100) < 95 && lowered == 100,
+              "\(lifted ?? -1) \(lowered ?? -1)")
+        await shot5b("subtitles-no-panel")
+        model.engine.core?.command(["sub-remove"])
+
         window.setFrame(NSRect(x: 40, y: 80, width: 480, height: 270), display: true)
         model.showPanel()
         model.post(.sleptAfter, duration: 15)

@@ -147,6 +147,7 @@ final class SelfTest {
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
             sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
+            sheet(shots.filter { $0.0.hasPrefix("s5b-subtitles") || $0.0.hasPrefix("s5b-small-") }, columns: 3, name: "sheet5.png")
             sheet(shots.filter { $0.0.hasPrefix("s45-") }, columns: 3, name: "sheet3.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)

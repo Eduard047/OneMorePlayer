@@ -173,6 +173,16 @@ final class MPVEngine: PlayerEngine {
         core?.set("sub-delay", String(format: "%.2f", shift))
     }
 
+    private var subtitlePosition = 100
+
+    /// Доля высоты окна, на которую субтитры подняты от нижнего края.
+    func setSubtitleLift(_ lift: Double) {
+        let position = Int((100 - min(lift, 0.4) * 100).rounded())
+        guard position != subtitlePosition else { return }
+        subtitlePosition = position
+        core?.set("sub-pos", String(position))
+    }
+
     func step(frames: Int) {
         core?.command([frames < 0 ? "frame-back-step" : "frame-step"])
     }

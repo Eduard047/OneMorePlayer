@@ -9,6 +9,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     private let model: PlayerModel
     private var monitor: Any?
     private var ratio: CGFloat = 0
+    /// Площадь, выбранная человеком: узкое видео, упёршись в экран, не должно уменьшать окно навсегда.
+    private var area: CGFloat = 0
+    private var fitted = NSSize.zero
     private var restore: (frame: NSRect, level: NSWindow.Level)?
 
     /// Подменяются самопроверкой: её окно не получает фокус.
@@ -66,6 +69,12 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
             self?.screen(library)
         }
         screen(model.url == nil)
+
+        // Крышку закрыли посреди фильма: после пробуждения он не должен идти дальше сам.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil,
+                                                          queue: .main) { [weak model] _ in
+            MainActor.assumeIsolated { model?.pause() }
+        }
 
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             guard let self else { return event }
@@ -145,7 +154,8 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         window.contentAspectRatio = size
         guard !window.styleMask.contains(.fullScreen), let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
         let old = window.frame
-        var width = (old.width * old.height * ratio).squareRoot()
+        if old.size != fitted { area = old.width * old.height }
+        var width = (area * ratio).squareRoot()
         width = min(width, screen.width, screen.height * ratio)
         width = max(width, window.contentMinSize.width, window.contentMinSize.height * ratio)
         let height = width / ratio
@@ -153,6 +163,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         frame.origin.x = min(max(frame.minX, screen.minX), screen.maxX - width)
         frame.origin.y = min(max(frame.minY, screen.minY), screen.maxY - height)
         window.setFrame(frame, display: true)
+        fitted = window.frame.size
     }
 
     /// «Картинка в картинке»: то же окно маленьким, в углу и поверх всех.
@@ -193,5 +204,10 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         if model.url != nil && model.videoSize.height > 0 { window.contentAspectRatio = model.videoSize }
     }
 
-    func windowWillClose(_ notification: Notification) { model.save() }
+    /// Закрытый плеер это выход: иначе при открытых настройках видео звучало дальше без окна.
+    func windowWillClose(_ notification: Notification) {
+        model.save()
+        model.pause()
+        DispatchQueue.main.async { NSApp.terminate(nil) }
+    }
 }

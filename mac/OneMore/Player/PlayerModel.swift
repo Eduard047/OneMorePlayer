@@ -348,6 +348,8 @@ final class PlayerModel: ObservableObject {
     private func tick() {
         let time = now
         mutatePanel { _ = $0.tick(now: time) }
+        // Замок, обучение и размер окна меняются без смены панели.
+        liftSubtitles()
         var board = banners
         board.update(now: time)
         if board != banners { banners = board }
@@ -384,7 +386,15 @@ final class PlayerModel: ObservableObject {
         guard copy != panel else { return }
         let flipped = copy.isVisible != panel.isVisible
         panel = copy
-        if flipped { onPanel?(copy.isVisible) }
+        if flipped { onPanel?(copy.isVisible); liftSubtitles() }
+    }
+
+    /// Пока видна нижняя полоса, субтитры стоят над ней, а не под ней.
+    func liftSubtitles() {
+        let height = Double(engine.view.bounds.height)
+        let covered = panel.isVisible && url != nil && !compact && !locked && tutorial == nil && errorText == nil && height > 0
+        // 88 это высота нижней полосы; 0.03 это отступ, который у субтитров есть и так.
+        engine.setSubtitleLift(covered ? max(0, 88 / height - 0.03) : 0)
     }
 
     func showPanel() { mutatePanel { $0.show(now: now) } }
