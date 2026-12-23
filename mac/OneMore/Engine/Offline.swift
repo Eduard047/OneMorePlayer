@@ -14,7 +14,9 @@ enum Offline {
     /// Кадры по ключевым точкам через программный вывод mpv в память.
     /// `each` получает номер кадра, картинку и длину видео; false прекращает работу.
     static func frames(url: URL, count: Int, width: Int = 320, height: Int = 180,
-                       first: Int = 0, step: Int = 1, times: [Double]? = nil, each: (Int, CGImage, Double) -> Bool) {
+                       first: Int = 0, step: Int = 1, times: [Double]? = nil, cancel: Flag? = nil,
+                       each: (Int, CGImage, Double) -> Bool) {
+        if cancel?.value == true { return }
         let restart = DispatchSemaphore(value: 0)
         let done = DispatchSemaphore(value: 0)
         let failed = Flag()
@@ -42,6 +44,7 @@ enum Offline {
         func arrived(_ seconds: Double) -> Bool {
             let end = DispatchTime.now() + seconds
             repeat {
+                if cancel?.value == true { return false }
                 if restart.wait(timeout: .now() + 0.01) == .success { return true }
                 if mpv_render_context_update(render) & UInt64(MPV_RENDER_UPDATE_FRAME.rawValue) != 0 { _ = draw() }
             } while DispatchTime.now() < end
@@ -70,6 +73,7 @@ enum Offline {
         core.command(["loadfile", url.path])
         guard arrived(10), !failed.value, let duration = core.double("duration") else { return }
         for i in Swift.stride(from: first, to: count, by: step) {
+            if cancel?.value == true { return }
             core.command(["seek", String(times?[i] ?? duration * (Double(i) + 0.5) / Double(count)), "absolute+keyframes"])
             guard arrived(5) else { continue }
             _ = mpv_render_context_update(render)

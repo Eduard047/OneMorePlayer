@@ -201,7 +201,7 @@ extension SelfTest {
 
         let line = SelfTest.directory.appendingPathComponent("lift.srt")
         try? "1\n00:00:00,000 --> 09:00:00,000\nСубтитры стоят над панелью\n".write(to: line, atomically: true, encoding: .utf8)
-        model.engine.addSubtitle(line)
+        model.engine.addSubtitle(line, select: true)
         model.showPanel()
         await sleep(0.8)
         let lifted = await read("sub-pos")

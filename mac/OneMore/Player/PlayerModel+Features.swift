@@ -80,7 +80,7 @@ extension PlayerModel {
         let count = mapCount, current = generation, lanes = 3
         for lane in 0..<lanes {
             Thread.detachNewThread { [weak self] in
-                Offline.frames(url: url, count: count, first: lane, step: lanes) { index, image, _ in
+                Offline.frames(url: url, count: count, first: lane, step: lanes, cancel: flag) { index, image, _ in
                     if flag.value { return false }
                     DispatchQueue.main.async {
                         guard let self, !flag.value, self.generation == current else { return }

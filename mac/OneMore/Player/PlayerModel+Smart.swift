@@ -79,6 +79,7 @@ extension PlayerModel {
         post(.hint, duration: nil)
         let track = tracks.selectedAudio, folder = analysisFolder
         Thread.detachNewThread { [weak self] in
+            if flag.value { return }
             let content = ContentKey.read(url) ?? url.lastPathComponent
             let name = content.replacingOccurrences(of: "/", with: "_").suffix(120)
             let file = folder.appendingPathComponent("\(name)-\(track ?? 0).plist")
@@ -223,7 +224,7 @@ extension PlayerModel {
         mapFlag = flag
         let current = generation
         Thread.detachNewThread { [weak self] in
-            Offline.frames(url: url, count: times.count, times: times) { index, image, _ in
+            Offline.frames(url: url, count: times.count, times: times, cancel: flag) { index, image, _ in
                 if flag.value { return false }
                 DispatchQueue.main.async {
                     guard let self, !flag.value, self.generation == current else { return }

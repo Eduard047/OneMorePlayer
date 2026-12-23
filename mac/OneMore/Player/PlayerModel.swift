@@ -287,17 +287,20 @@ final class PlayerModel: ObservableObject {
             if let (file, found) = found {
                 cues = found
                 timeline = SubtitleTimeline(cues: found, offset: subtitleShift)
-                if list.subtitles.isEmpty { engine.addSubtitle(file); list = await engine.tracks() }
+                // Рядом с видео mpv находит файл сам; из папки Subs добавляется здесь.
+                if !list.subtitles.contains(where: { $0.file != nil }) { engine.addSubtitle(file, select: false); list = await engine.tracks() }
             }
             guard current == generation else { return }
             if memory.audioLanguage != nil || memory.audioName != nil,
                let id = TrackMatch.best(list.audio.map(Self.candidate), language: memory.audioLanguage, name: memory.audioName) {
                 engine.selectAudio(id); list.selectedAudio = id
             }
-            if memory.subtitlesOn == false { engine.selectSubtitle(nil); list.selectedSubtitle = nil }
-            if memory.wantsEmbeddedSubtitles,
-               let id = TrackMatch.best(list.subtitles.map(Self.candidate), language: memory.subtitleLanguage, name: memory.subtitleName) {
-                engine.selectSubtitle(id); list.selectedSubtitle = id
+            // Встроенные только по выбору (этому или запомненному для папки); файл рядом виден сразу, пока не выключили.
+            if memory.subtitlesOn != false {
+                let remembered = memory.wantsEmbeddedSubtitles
+                    ? TrackMatch.best(list.subtitles.map(Self.candidate), language: memory.subtitleLanguage, name: memory.subtitleName) : nil
+                let beside = list.subtitles.first { $0.file != nil && $0.file == found?.0.path } ?? list.subtitles.first { $0.file != nil }
+                if let id = remembered ?? beside?.id { engine.selectSubtitle(id); list.selectedSubtitle = id }
             }
             tracks = list
             onChange?()
@@ -307,6 +310,12 @@ final class PlayerModel: ObservableObject {
 
     private static func candidate(_ t: TrackOption) -> TrackMatch.Candidate {
         TrackMatch.Candidate(id: t.id, language: t.language, name: t.name)
+    }
+
+    /// Для языка системы: в файле бывает «rus», у системы «ru».
+    private static func twoLetter(_ t: TrackOption) -> TrackMatch.Candidate {
+        let code = t.language.map { Locale.LanguageCode($0).identifier(.alpha2) ?? $0 }
+        return TrackMatch.Candidate(id: t.id, language: code, name: t.name)
     }
 
     private func playingChanged() {
@@ -565,7 +574,8 @@ final class PlayerModel: ObservableObject {
         guard ready else { return }
         userTouched()
         let current = generation
-        engine.addSubtitle(file)
+        engine.addSubtitle(file, select: true)
+        remember { $0.subtitlesOn = true; $0.subtitleLanguage = nil; $0.subtitleName = nil }
         Task {
             let parsed = await Task.detached { (try? Data(contentsOf: file)).map { SubtitleParser.parse($0) } ?? [] }.value
             let list = await engine.tracks()
@@ -693,16 +703,18 @@ final class PlayerModel: ObservableObject {
         userTouched()
         nextCard = nil
         let plan = Replay.plan(position: engine.currentTime, timeline: timeline, previous: replay)
-        // Встроенные субтитры на время повтора включаются сами.
-        if replay == nil, tracks.selectedSubtitle == nil, let id = tracks.subtitles.first?.id {
-            engine.selectSubtitle(id)
-            replayEnabledSubtitle = true
-        }
+        let wasIdle = replay == nil
         replay = plan
         series.reset()
         resumeGate.userMoved()
         engine.speed = Replay.speed
         engine.seek(to: plan.start, exact: true)
+        // Субтитры на время повтора включаются сами, на языке системы.
+        if wasIdle, tracks.selectedSubtitle == nil,
+           let id = TrackMatch.best(tracks.subtitles.map(Self.twoLetter), language: systemLanguage, name: nil) ?? tracks.subtitles.first?.id {
+            engine.selectSubtitle(id)
+            replayEnabledSubtitle = true
+        }
         position = plan.start
         engine.play()
         flash(L("flash.replay"))

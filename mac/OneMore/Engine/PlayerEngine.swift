@@ -4,6 +4,8 @@ struct TrackOption: Identifiable, Equatable {
     let id: Int
     let name: String
     var language: String? = nil
+    /// Путь, если дорожка из отдельного файла.
+    var file: String? = nil
 }
 
 struct TrackList: Equatable {
@@ -47,5 +49,5 @@ protocol PlayerEngine: AnyObject {
     func tracks() async -> TrackList
     func selectAudio(_ id: Int)
     func selectSubtitle(_ id: Int?)
-    func addSubtitle(_ url: URL)
+    func addSubtitle(_ url: URL, select: Bool)
 }

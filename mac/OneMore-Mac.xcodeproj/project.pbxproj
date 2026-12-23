@@ -58,6 +58,7 @@
 		F355264963BDDBA05F8DBDCA /* ClipExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA81CB5CFE804ABBC1E63AF1 /* ClipExport.swift */; };
 		F4F8BB17C4539F4358C46EC8 /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DF13ACB7749AAD10614D7E7 /* LibraryTests.swift */; };
 		F53611BD283CD7732D3C5DDA /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C158B3936A1258A7F504F68 /* PlayerView.swift */; };
+		F53F09F46700FEFDAE70FBD9 /* SelfTest+Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DC6EFE3A29A0025D5C306BC /* SelfTest+Engine.swift */; };
 		FB5A0C83161BAF6E81F0CFA7 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6C8A62A5213D500291AF409 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -78,6 +79,7 @@
 		0C158B3936A1258A7F504F68 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		0DF13ACB7749AAD10614D7E7 /* LibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
 		1D64A3E40B2AD67E023C724B /* TutorialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialTests.swift; sourceTree = "<group>"; };
+		1DC6EFE3A29A0025D5C306BC /* SelfTest+Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SelfTest+Engine.swift"; sourceTree = "<group>"; };
 		235DBDFBB8ECE354187465E0 /* InputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputView.swift; sourceTree = "<group>"; };
 		2B85776B30F438EFAD823B1E /* NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
 		2C82465864D3A2695798C19D /* Probe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Probe.swift; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 				2C82465864D3A2695798C19D /* Probe.swift */,
 				9C5941B5E0C2424402D8AE27 /* SeekTest.swift */,
 				9C018E21F80A8F89250C1864 /* SelfTest.swift */,
+				1DC6EFE3A29A0025D5C306BC /* SelfTest+Engine.swift */,
 				3432A6BA2695FEE474AFBA9B /* SelfTest+Library.swift */,
 				A53FBC4DBB25B5294EE4A2FC /* SelfTest+Pass3.swift */,
 				C471E39873401D2487B0E8C4 /* SelfTest+Smart.swift */,
@@ -428,6 +431,7 @@
 				C8ED6CEA13BE44F7385D4FB7 /* Probe.swift in Sources */,
 				65E10AB8328720268C6AED22 /* SeekAccumulator.swift in Sources */,
 				1566213D56CFA84CD45AE52B /* SeekTest.swift in Sources */,
+				F53F09F46700FEFDAE70FBD9 /* SelfTest+Engine.swift in Sources */,
 				34635F398ACCD470EBDEF535 /* SelfTest+Library.swift in Sources */,
 				972A292B2BDEA9D050BCBCD1 /* SelfTest+Pass3.swift in Sources */,
 				1ACFA4F4F1B5341C15F2D975 /* SelfTest+Smart.swift in Sources */,
@@ -477,7 +481,7 @@
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -486,7 +490,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.mac;
 				PRODUCT_MODULE_NAME = OneMoreMac;
 				PRODUCT_NAME = "One More";
@@ -503,7 +507,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OneMore/Info.plist;
@@ -511,7 +515,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.mac;
 				PRODUCT_MODULE_NAME = OneMoreMac;
 				PRODUCT_NAME = "One More";

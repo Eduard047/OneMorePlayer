@@ -17,6 +17,10 @@ final class MPVEngine: PlayerEngine {
     private(set) var isPlaying = false
     private var size = CGSize.zero
     private var ready = false
+    /// Номер загрузки: ответы о прежнем файле не считаются.
+    private var loads = 0
+    /// Дорожки, выбранные во время перемотки: ставятся после неё.
+    private var laterTracks: [String: String] = [:]
 
     /// Одна перемотка в пути, следующая ждёт: при ведении по полосе кадры успевают показаться.
     private var seekTarget: Double?
@@ -38,6 +42,10 @@ final class MPVEngine: PlayerEngine {
         ("vo", "gpu-next"), ("gpu-api", "vulkan"), ("gpu-context", "moltenvk"),
         ("hwdec", "videotoolbox"), ("keep-open", "yes"), ("idle", "yes"),
         ("volume-max", "200"), ("audio-pitch-correction", "yes"),
+        // mpv сам субтитры не включает: выбирает зритель или память папки (см. PlayerModel.loadTracks).
+        ("sid", "no"),
+        // Оформление одно на все текстовые дорожки: стили ASS из файла снимаются (как на iPhone, там текст рисует приложение).
+        ("sub-ass-override", "strip"),
     ] + noScripts
 
     /// Встроенные скрипты mpv (LuaJIT) load-scripts=no не отключает: у каждого свой ключ.
@@ -109,19 +117,48 @@ final class MPVEngine: PlayerEngine {
                 pendingSeek = nil
                 seek(to: target, exact: exact)
             }
-            if !ready {
-                ready = true
-                onEvent?(.ready(duration: duration, size: size))
-                warnIfSilent()
+            if seekTarget == nil {
+                applyLaterTracks()
             }
+            if !ready { checkPlayable() }
             onEvent?(.time)
         case .commandFailed(let id, let message):
-            if id == Self.seekID { seekTarget = nil; pendingSeek = nil }
+            if id == Self.seekID { seekTarget = nil; pendingSeek = nil; applyLaterTracks() }
             NSLog("mpv: команда не выполнена: %@", message)
         case .endFile(let error):
             if let error { onEvent?(.failed(error)) }
-        case .fileLoaded, .log, .shutdown:
+        case .fileLoaded:
+            // Показ мог и не начаться: ни кадра, ни конца файла.
+            checkPlayable(after: 5)
+        case .log, .shutdown:
             break
+        }
+    }
+
+    /// Готово, только если декодер выдал хоть кадр или звук: у файла из одних заголовков показ
+    /// «начинается» и без них, и вместо карточки ошибки оставался чёрный экран.
+    private func checkPlayable(after delay: Double = 0) {
+        guard let core else { return }
+        let load = loads
+        reader.asyncAfter(deadline: .now() + delay) { [weak self] in
+            var decoded = core.string("audio-params/format") != nil
+            if !decoded {
+                // Размер и даже кадр mpv называет и для обрывка из заголовка, но такой файл сразу
+                // кончается, хотя обещает минуты. Конец отмечается чуть позже первого показа.
+                usleep(300_000)
+                let length = core.double("duration") ?? 0
+                decoded = core.string("video-frame-info/interlaced") != nil
+                    && (core.string("eof-reached") != "yes" || (length > 0 && length <= 1))
+            }
+            DispatchQueue.main.async {
+                guard let self, self.loads == load, !self.ready else { return }
+                // Второй ответ по той же загрузке не нужен.
+                self.loads += 1
+                guard decoded else { self.onEvent?(.failed("nothing to play")); return }
+                self.ready = true
+                self.onEvent?(.ready(duration: self.duration, size: self.size))
+                self.warnIfSilent()
+            }
         }
     }
 
@@ -144,7 +181,10 @@ final class MPVEngine: PlayerEngine {
     func unload() { reset(); core?.command(["stop"]) }
 
     private func reset() {
-        ready = false; nudged = false; core?.set("video-zoom", "0"); core?.set("video-aspect-override", "-1"); seekTarget = nil; pendingSeek = nil; time = 0; duration = 0; size = .zero
+        ready = false; nudged = false; loads += 1; laterTracks = [:]
+        // Выбор дорожек у mpv переходит на следующий файл: новое видео начинает с чистого.
+        core?.set("sid", "no"); core?.set("aid", "auto")
+        core?.set("video-zoom", "0"); core?.set("video-aspect-override", "-1"); seekTarget = nil; pendingSeek = nil; time = 0; duration = 0; size = .zero
     }
 
     func shutdown(completion: (() -> Void)? = nil) {
@@ -198,7 +238,8 @@ final class MPVEngine: PlayerEngine {
                     let language = core.string(p + "lang")
                     let name = core.string(p + "title") ?? language ?? L("track.number", id)
                     let selected = core.string(p + "selected") == "yes"
-                    let option = TrackOption(id: id, name: name, language: language)
+                    var option = TrackOption(id: id, name: name, language: language)
+                    option.file = core.string(p + "external-filename")
                     if type == "audio" { list.audio.append(option); if selected { list.selectedAudio = id } }
                     if type == "sub" { list.subtitles.append(option); if selected { list.selectedSubtitle = id } }
                 }
@@ -207,11 +248,20 @@ final class MPVEngine: PlayerEngine {
         }
     }
 
-    func selectAudio(_ id: Int) { core?.set("aid", String(id)) }
-    func selectSubtitle(_ id: Int?) { core?.set("sid", id.map(String.init) ?? "no") }
+    func selectAudio(_ id: Int) { choose("aid", String(id)) }
+    func selectSubtitle(_ id: Int?) { choose("sid", id.map(String.init) ?? "no") }
+    /// Перемотка, отданная mpv сразу после смены дорожки, садится на следующий ключевой кадр:
+    /// поэтому дорожка, выбранная во время перемотки, ждёт её конца.
+    private func choose(_ name: String, _ value: String) {
+        if seekTarget != nil { laterTracks[name] = value } else { laterTracks[name] = nil; core?.set(name, value) }
+    }
+    private func applyLaterTracks() {
+        for (name, value) in laterTracks { core?.set(name, value) }
+        laterTracks = [:]
+    }
     /// В очереди чтения и с ожиданием: следующий tracks() уже видит новую дорожку.
-    func addSubtitle(_ url: URL) {
+    func addSubtitle(_ url: URL, select: Bool) {
         guard let core else { return }
-        reader.async { core.commandSync(["sub-add", url.path, "select"]) }
+        reader.async { core.commandSync(["sub-add", url.path, select ? "select" : "auto"]) }
     }
 }

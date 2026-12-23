@@ -2,8 +2,9 @@ import Foundation
 import CoreGraphics
 import Libmpv
 
-/// Тонкая обёртка над mpv_handle. События читаются на своём потоке, вызовы под замком,
-/// чтобы никто не обратился к уже уничтоженному дескриптору.
+/// Тонкая обёртка над mpv_handle. События читаются на своём потоке, вызовы под общим замком,
+/// а уничтожение берёт его целиком, чтобы никто не обратился к уже уничтоженному дескриптору.
+/// Общий, а не простой: иначе команда с главного потока ждала бы чужое блокирующее чтение.
 final class MPVCore: @unchecked Sendable {
     enum Event {
         case property(String, Any?)
@@ -19,6 +20,7 @@ final class MPVCore: @unchecked Sendable {
 
     private var handle: OpaquePointer?
     private let lock = NSLock()
+    private let access = UnsafeMutablePointer<pthread_rwlock_t>.allocate(capacity: 1)
     private var handler: ((Event) -> Void)?
     private var onDestroyed: [() -> Void] = []
     private var destroyed = false
@@ -28,6 +30,7 @@ final class MPVCore: @unchecked Sendable {
 
     init?(options: [(String, String)], wid: AnyObject? = nil, log: String = "no",
           observe: [(String, mpv_format)] = [], handler: @escaping (Event) -> Void) {
+        pthread_rwlock_init(access, nil)
         guard let h = mpv_create() else { return nil }
         if let wid {
             var pointer = Int64(Int(bitPattern: Unmanaged.passUnretained(wid).toOpaque()))
@@ -55,9 +58,14 @@ final class MPVCore: @unchecked Sendable {
         thread.start()
     }
 
+    deinit {
+        pthread_rwlock_destroy(access)
+        access.deallocate()
+    }
+
     func withHandle<T>(_ body: (OpaquePointer) -> T) -> T? {
-        lock.lock()
-        defer { lock.unlock() }
+        pthread_rwlock_rdlock(access)
+        defer { pthread_rwlock_unlock(access) }
         guard let handle else { return nil }
         return body(handle)
     }
@@ -151,9 +159,9 @@ final class MPVCore: @unchecked Sendable {
             guard let event = mpv_wait_event(h, -1)?.pointee else { continue }
             switch event.event_id {
             case MPV_EVENT_SHUTDOWN:
-                lock.lock()
+                pthread_rwlock_wrlock(access)
                 handle = nil
-                lock.unlock()
+                pthread_rwlock_unlock(access)
                 mpv_terminate_destroy(h)
                 Self.alive.add(-1)
                 handler?(.shutdown)

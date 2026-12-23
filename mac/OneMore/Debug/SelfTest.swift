@@ -146,7 +146,7 @@ final class SelfTest {
         }
         Task {
             await run()
-            if !CommandLine.arguments.contains("pass3") && !CommandLine.arguments.contains("smart") { await pass3() }
+            if !["pass3", "smart", "engine"].contains(where: CommandLine.arguments.contains) { await pass3() }
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
             sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
@@ -161,6 +161,7 @@ final class SelfTest {
     }
 
     private func run() async {
+        if CommandLine.arguments.contains("engine") { await engineSuite(); return }
         // «--only smart»: только проверки этапа 5b.
         if CommandLine.arguments.contains("smart") { await stage5b(); return }
         if CommandLine.arguments.contains("pass3") { await pass3(); return }
