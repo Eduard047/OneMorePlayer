@@ -12,14 +12,22 @@ final class SelfTest {
         return URL(fileURLWithPath: dir)
     }()
 
-    private let model: PlayerModel
-    private let controller: PlayerWindowController
-    private let file: URL
-    private var window: NSWindow { controller.window }
+    let model: PlayerModel
+    let controller: PlayerWindowController
+    let file: URL
+    var window: NSWindow { controller.window }
     private var failures = 0, checks = 0, fullScreenCalls = 0
     private var realFullScreen: (() -> Void)?
-    private var shots: [(String, CGImage)] = []
+    var shots: [(String, CGImage)] = []
     private var number = 0
+
+    /// Пустая временная папка внутри папки самопроверки.
+    static func fresh(_ name: String) -> URL {
+        let url = directory.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
 
     /// Свой набор настроек, пустой в начале каждого прогона: настоящие не трогаются.
     static func defaults() -> UserDefaults {
@@ -40,21 +48,21 @@ final class SelfTest {
         file = URL(fileURLWithPath: path)
     }
 
-    private func sleep(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
+    func sleep(_ seconds: Double) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
 
-    private func check(_ name: String, _ ok: Bool, _ got: Any) {
+    func check(_ name: String, _ ok: Bool, _ got: Any) {
         checks += 1
         if !ok { failures += 1 }
         print("SELFTEST \(ok ? "ok  " : "FAIL") \(name): \(got)")
         fflush(stdout)
     }
 
-    private func wait(_ seconds: Double = 10, _ condition: () -> Bool) async {
+    func wait(_ seconds: Double = 10, _ condition: () -> Bool) async {
         let end = Date().addingTimeInterval(seconds)
         while !condition(), Date() < end { await sleep(0.05) }
     }
 
-    private func settle() async {
+    func settle() async {
         await sleep(0.1)
         await wait(5) { !model.engine.isSeeking }
         await sleep(0.15)
@@ -67,7 +75,7 @@ final class SelfTest {
         print("TRACE \(name): кэш \(model.engine.currentTime), \(real)")
     }
 
-    private func key(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags = [], repeated: Bool = false) {
+    func key(_ code: UInt16, _ modifiers: NSEvent.ModifierFlags = [], repeated: Bool = false) {
         guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers,
                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                            context: nil, characters: "", charactersIgnoringModifiers: "",
@@ -76,7 +84,7 @@ final class SelfTest {
     }
 
     /// x и y в долях окна, y снизу.
-    private func click(_ x: CGFloat, _ y: CGFloat, count: Int = 1) {
+    func click(_ x: CGFloat, _ y: CGFloat, count: Int = 1) {
         let size = window.contentView!.bounds.size
         for n in 1...count {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -129,7 +137,8 @@ final class SelfTest {
         Task {
             await run()
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
-            sheet(shots.filter { !["badge", "panel"].contains($0.0) }, columns: 3, name: "sheet2.png")
+            sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") }, columns: 3, name: "sheet2.png")
+            sheet(shots.filter { $0.0.hasPrefix("s45-") }, columns: 3, name: "sheet3.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)
             UserDefaults.standard.setPersistentDomain(saved, forName: domain)
@@ -254,6 +263,7 @@ final class SelfTest {
         check("error card", model.errorText != nil && model.hasNext, model.errorText ?? "нет")
         await snapshot("error")
         await extras()
+        await stage45()
     }
 
     // MARK: обучение, справка, звук
@@ -342,7 +352,7 @@ final class SelfTest {
     /// y полосы перемотки от низа окна, края по x.
     private let barY = 55.0, barLeft = 55.0, barRight = 664.0
 
-    private func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double) {
+    func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double) {
         guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y), modifierFlags: [],
                                              timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                              context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
@@ -453,13 +463,13 @@ final class SelfTest {
               "\(timing), рамка до \(NSStringFromRect(normal)) после \(NSStringFromRect(window.frame))")
     }
 
-    private func property(_ name: String) async -> String? {
+    func property(_ name: String) async -> String? {
         guard let core = model.engine.core else { return nil }
         return await Task.detached { core.string(name) }.value
     }
 
     /// Слой Metal видом не снимается: кадр берётся у mpv, панель у SwiftUI.
-    private func snapshot(_ name: String) async {
+    func snapshot(_ name: String) async {
         await sleep(0.5)
         let view = controller.overlay
         guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
@@ -471,12 +481,12 @@ final class SelfTest {
         context.setFillColor(.black)
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         number += 1
-        if model.errorText == nil, let core = model.engine.core,
-           let image = await Task.detached(operation: { Self.frame(core) }).value {
+        if model.errorText == nil, model.url != nil, let core = model.engine.core,
+           let image = await Task.detached(operation: { core.screenshot() }).value {
             let scale = min(CGFloat(width) / CGFloat(image.width), CGFloat(height) / CGFloat(image.height))
             let w = CGFloat(image.width) * scale, h = CGFloat(image.height) * scale
             context.draw(image, in: CGRect(x: (CGFloat(width) - w) / 2, y: (CGFloat(height) - h) / 2, width: w, height: h))
-        } else if model.errorText == nil {
+        } else if model.errorText == nil && model.url != nil {
             print("SELFTEST кадр \(name): mpv не отдал картинку")
         }
         if let overlay = rep.cgImage { context.draw(overlay, in: CGRect(x: 0, y: 0, width: width, height: height)) }
@@ -485,44 +495,12 @@ final class SelfTest {
         shots.append((name, result))
     }
 
-    /// screenshot-raw: сборка MPVKit не умеет сохранять PNG сама.
-    private nonisolated static func frame(_ core: MPVCore) -> CGImage? {
-        core.withHandle { handle -> CGImage? in
-            let words = [strdup("screenshot-raw"), strdup("video")]
-            defer { words.forEach { free($0) } }
-            var args: [UnsafePointer<CChar>?] = words.map { $0.map { UnsafePointer($0) } } + [nil]
-            var result = mpv_node()
-            guard args.withUnsafeMutableBufferPointer({ mpv_command_ret(handle, $0.baseAddress, &result) }) >= 0 else { return nil }
-            defer { mpv_free_node_contents(&result) }
-            guard result.format == MPV_FORMAT_NODE_MAP, let map = result.u.list?.pointee else { return nil }
-            var width = 0, height = 0, stride = 0, data = Data()
-            for i in 0..<Int(map.num) {
-                let value = map.values[i]
-                switch String(cString: map.keys[i]!) {
-                case "w": width = Int(value.u.int64)
-                case "h": height = Int(value.u.int64)
-                case "stride": stride = Int(value.u.int64)
-                case "data":
-                    if let bytes = value.u.ba?.pointee { data = Data(bytes: bytes.data, count: bytes.size) }
-                default: break
-                }
-            }
-            guard width > 0, height > 0, data.count >= stride * height,
-                  let provider = CGDataProvider(data: data as CFData) else { return nil }
-            // bgr0: синий в младшем байте, четвёртый не используется.
-            return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: stride,
-                           space: CGColorSpaceCreateDeviceRGB(),
-                           bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
-                           provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        } ?? nil
-    }
-
     private func write(_ image: CGImage, _ name: String) {
         let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
         try? data?.write(to: Self.directory.appendingPathComponent(name))
     }
 
-    private func sheet(_ shots: [(String, CGImage)], columns: Int, name: String) {
+    func sheet(_ shots: [(String, CGImage)], columns: Int, name: String) {
         guard !shots.isEmpty else { return }
         let cell = CGSize(width: 720, height: 405)
         let rows = (shots.count + columns - 1) / columns

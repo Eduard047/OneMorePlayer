@@ -12,10 +12,14 @@ struct ControlsView: View {
             VStack(spacing: 0) {
                 Text(model.title)
                     .font(.headline).lineLimit(1).truncationMode(.middle)
-                    .padding(.horizontal, 84)
+                    .padding(.horizontal, 116)
                     .frame(maxWidth: .infinity, minHeight: 34)
                     .background(shade(.top, .bottom))
                     .allowsHitTesting(false)
+                    .overlay(alignment: .leading) {
+                        // Левее только кнопки окна.
+                        button("square.grid.2x2", .library).padding(.leading, 78)
+                    }
                 Spacer(minLength: 0)
                 if model.errorText == nil { bottom }
             }
@@ -52,22 +56,40 @@ struct ControlsView: View {
                 Text(TimeFormat.clock(model.duration))
             }
             .font(.footnote.monospacedDigit())
-            HStack(spacing: 14) {
-                button("quote.bubble", .replay, title: KeyMap.binding(.replay).name)
-                // «Карта» появится вместе со своим этапом.
-                if KeyMap.binding(.map).ready { button("square.grid.3x3", .map, title: L("panel.map")) }
-                Spacer()
-                button("questionmark.circle", .help)
-                button(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute)
-                volume
-                soundButton
-                button("arrow.up.left.and.arrow.down.right", .fullScreen)
+            // В узком окне подписи кнопок уступают место значкам.
+            ViewThatFits(in: .horizontal) {
+                row(titles: true)
+                row(titles: false)
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
         .padding(.bottom, 10)
         .background(shade(.bottom, .top))
+    }
+
+    private func row(titles: Bool) -> some View {
+        HStack(spacing: 14) {
+            button("quote.bubble", .replay, title: titles ? KeyMap.binding(.replay).name : nil)
+            button("square.grid.3x3", .map, title: titles ? L("panel.map") : nil)
+            Spacer(minLength: 0)
+            button("questionmark.circle", .help)
+            button(model.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", .mute)
+            volume
+            soundButton
+            moreButton
+            button("arrow.up.left.and.arrow.down.right", .fullScreen)
+        }
+    }
+
+    private var moreButton: some View {
+        Button { model.openMore() } label: {
+            Image(systemName: "ellipsis.circle").font(.system(size: 15))
+                .frame(minWidth: 28, minHeight: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(L("panel.more"))
+        .accessibilityLabel(L("panel.more"))
     }
 
     /// Отметка посередине это 100 %: выше неё звук усиливается, и число становится оранжевым.
@@ -127,6 +149,7 @@ struct SeekBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.3)).frame(height: 4)
                 Capsule().fill(Theme.accent).frame(width: played, height: 4)
+                marks(width: width)
                 Circle().fill(Theme.accent).frame(width: 14, height: 14).offset(x: played - 7)
             }
             .frame(width: width, height: geometry.size.height)
@@ -149,6 +172,33 @@ struct SeekBar: View {
         .accessibilityLabel(L("panel.position"))
         .accessibilityValue("\(TimeFormat.clock(model.position)) / \(TimeFormat.clock(model.duration))")
         .accessibilityAdjustableAction { model.perform($0 == .increment ? .forward : .back) }
+    }
+
+    /// Закладки белыми рисками, отрезок A–B подсвеченной полосой.
+    @ViewBuilder
+    private func marks(width: CGFloat) -> some View {
+        if model.duration > 0 {
+            let x = { (time: Double) in width * CGFloat(min(1, max(0, time / model.duration))) }
+            if let a = model.pointA {
+                if let b = model.pointB {
+                    Rectangle().fill(Theme.accent.opacity(0.45)).frame(width: max(2, x(b) - x(a)), height: 10).offset(x: x(a))
+                }
+                point("A", at: x(a))
+            }
+            if let b = model.pointB { point("B", at: x(b)) }
+            ForEach(model.bookmarks, id: \.self) { time in
+                RoundedRectangle(cornerRadius: 1).fill(Color.white).frame(width: 3, height: 12).offset(x: x(time) - 1.5)
+            }
+        }
+    }
+
+    private func point(_ name: String, at x: CGFloat) -> some View {
+        ZStack {
+            Rectangle().fill(Color.white).frame(width: 1.5, height: 14)
+            Text(name).font(.system(size: 9, weight: .bold)).offset(y: -13)
+        }
+        .frame(width: 12)
+        .offset(x: x - 6)
     }
 }
 

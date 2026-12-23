@@ -43,12 +43,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             remembersFrame = false
         }
 #endif
-        let model = PlayerModel(engine: engine, store: WatchStore(url: storeURL), defaults: defaults)
+        var thumbnails: URL?
+#if DEBUG
+        if selftest { thumbnails = SelfTest.fresh("thumbs") }
+#endif
+        let model = PlayerModel(engine: engine, store: WatchStore(url: storeURL), defaults: defaults, thumbnails: thumbnails)
+#if DEBUG
+        if selftest {
+            model.moviesFolder = SelfTest.fresh("movies")
+            model.picturesFolder = SelfTest.fresh("pictures")
+        }
+#endif
         let controller = PlayerWindowController(model: model, remembersFrame: remembersFrame)
         self.model = model
         self.controller = controller
         nowPlaying = NowPlaying(model: model)
         model.onOpen = { [weak self] in self?.chooseFile() }
+        model.onAdd = { [weak self] in self?.chooseSources() }
         model.onOpenSubtitles = { [weak self] in self?.chooseSubtitles() }
         NSApp.mainMenu = MainMenu.build(target: self, action: #selector(menuAction(_:)), tutorial: #selector(showTutorial))
         let file = arguments.first { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0) }
@@ -64,10 +75,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first(where: \.isFileURL) else { return }
-        guard let model, let controller else { pending = url; return }
+        let urls = urls.filter(\.isFileURL)
+        guard let first = urls.first else { return }
+        guard let model, let controller else { pending = first; return }
         controller.window.makeKeyAndOrderFront(nil)
-        model.open(url)
+        model.receive(urls)
     }
 
     @objc private func menuAction(_ sender: NSMenuItem) {
@@ -83,25 +95,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var openPanel: NSOpenPanel?
 
     /// Не runModal: пока открыт диалог, видео и таймеры живут дальше.
-    private func pick(_ extensions: [String], done: @escaping (URL) -> Void) {
+    private func pick(_ extensions: [String], folders: Bool = false, many: Bool = false, done: @escaping ([URL]) -> Void) {
         guard openPanel == nil else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = extensions.compactMap { UTType(filenameExtension: $0) }
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = many
+        panel.canChooseDirectories = folders
         openPanel = panel
         panel.begin { [weak self] response in
             self?.openPanel = nil
-            if response == .OK, let url = panel.url { done(url) }
+            if response == .OK, !panel.urls.isEmpty { done(panel.urls) }
         }
     }
 
     private func chooseFile() {
-        pick(Array(VideoFiles.extensions)) { [weak self] in self?.model?.open($0) }
+        pick(Array(VideoFiles.extensions), folders: true, many: true) { [weak self] in self?.model?.receive($0) }
+    }
+
+    /// «+»: только добавить в список.
+    private func chooseSources() {
+        pick(Array(VideoFiles.extensions), folders: true, many: true) { [weak self] in self?.model?.library.add($0) }
     }
 
     private func chooseSubtitles() {
         model?.soundShown = false
-        pick(["srt", "vtt", "ass", "ssa", "sub"]) { [weak self] in self?.model?.addSubtitles($0) }
+        pick(["srt", "vtt", "ass", "ssa", "sub"]) { [weak self] in
+            if let url = $0.first { self?.model?.addSubtitles(url) }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -117,8 +137,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         guard let raw = item.representedObject as? String, let action = PlayerAction(rawValue: raw) else { return true }
+        if let model, model.locked { return false }
         if action == .open || action == .help { return true }
         guard let window = controller?.window, window.isKeyWindow, !(window.firstResponder is NSText), let model else { return false }
+        if model.url == nil { return [.search, .library, .fullScreen, .exitFullScreen, .onTop].contains(action) }
         if action == .previousVideo { return model.hasPrevious }
         if action == .nextVideo { return model.hasNext }
         return true

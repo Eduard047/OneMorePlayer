@@ -59,16 +59,72 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
             window.level = window.level == .floating ? .normal : .floating
         }
 
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        model.onScreen = { [weak self] library in self?.screen(library) }
+        screen(model.url == nil)
+
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { [weak self] event in
             guard let self else { return event }
             return handle(event) ? nil : event
         }
     }
 
+    /// Библиотеке пропорции видео не нужны, зато нужна высота.
+    private func screen(_ library: Bool) {
+        window.contentMinSize = NSSize(width: 480, height: library ? 300 : 270)
+        guard library else { return }
+        ratio = 0
+        window.resizeIncrements = NSSize(width: 1, height: 1)
+        if !window.styleMask.contains(.fullScreen), window.frame.height < 300 {
+            var frame = window.frame
+            frame.origin.y -= 300 - frame.height
+            frame.size.height = 300
+            window.setFrame(frame, display: true)
+        }
+        showChrome(true)
+        // Иначе AppKit сам ставит курсор в поле поиска и забирает стрелки.
+        DispatchQueue.main.async { [weak self] in self?.window.makeFirstResponder(nil) }
+    }
+
+    private func libraryKey(_ code: UInt16) -> Bool {
+        let library = model.library
+        switch code {
+        case 123: library.move(dx: -1, dy: 0)
+        case 124: library.move(dx: 1, dy: 0)
+        case 126: library.move(dx: 0, dy: -1)
+        case 125: library.move(dx: 0, dy: 1)
+        case 36, 76, 49: if let url = library.activate() { model.open(url) }
+        default: return false
+        }
+        return true
+    }
+
     /// Стрелки и пробел работают, что бы ни нажали мышью; кроме поля ввода, листа и чужого окна.
     private func handle(_ event: NSEvent) -> Bool {
-        guard let binding = KeyMap.match(keyCode: event.keyCode, modifiers: event.modifierFlags) else { return false }
-        guard event.window === window, window.attachedSheet == nil, !(window.firstResponder is NSText) else { return false }
+        guard event.window === window || (model.locked && event.window == nil) else { return false }
+        let code = event.keyCode
+        let plain = event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+        if model.locked {
+            // Меню и выход из приложения остаются системе.
+            if code == 37 { model.unlockKey(down: event.type == .keyDown) }
+            return !event.modifierFlags.contains(.command)
+        }
+        guard event.type == .keyDown, window.attachedSheet == nil else { return false }
+        if window.firstResponder is NSText {
+            if model.overlay == .search {
+                return [53, 125, 126, 36, 76].contains(code) && model.overlayKey(code, modifiers: [])
+            }
+            // Из поиска библиотеки стрелка вниз и Return уходят в список.
+            guard model.url == nil, plain, [53, 125, 36, 76].contains(code) else { return false }
+            if code == 53 { model.library.query = "" }
+            window.makeFirstResponder(nil)
+            if code != 53 { model.library.selection = model.library.rows.first?.first }
+            return true
+        }
+        if !model.helpShown {
+            if model.overlay != nil && model.overlayKey(code, modifiers: event.modifierFlags) { return true }
+            if model.url == nil && plain && libraryKey(code) { return true }
+        }
+        guard let binding = KeyMap.match(keyCode: code, modifiers: event.modifierFlags) else { return false }
         if !event.isARepeat || binding.repeats { model.keyPressed(binding.action, isRepeat: event.isARepeat) }
         return true
     }
@@ -77,6 +133,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     private func fit(_ size: CGSize) {
         // Движок при смене размера окна чуть меняет пропорции (обход для MoltenVK):
         // подгонять окно под это нельзя, иначе оно ползёт.
+        guard model.url != nil else { return }
         let new = size.width / size.height
         guard abs(new - ratio) > ratio * 0.005 else { return }
         ratio = new
@@ -104,7 +161,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowDidExitFullScreen(_ notification: Notification) {
-        if model.videoSize.height > 0 { window.contentAspectRatio = model.videoSize }
+        if model.url != nil && model.videoSize.height > 0 { window.contentAspectRatio = model.videoSize }
     }
 
     func windowWillClose(_ notification: Notification) { model.save() }

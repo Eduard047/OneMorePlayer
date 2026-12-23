@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import Libmpv
 
 /// Тонкая обёртка над mpv_handle. События читаются на своём потоке, вызовы под замком,
@@ -88,6 +89,38 @@ final class MPVCore: @unchecked Sendable {
     }
 
     func double(_ name: String) -> Double? { string(name).flatMap(Double.init) }
+
+    /// screenshot-raw: сборка MPVKit не умеет сохранять PNG сама. Не с главного потока.
+    func screenshot() -> CGImage? {
+        withHandle { handle -> CGImage? in
+            let words = [strdup("screenshot-raw"), strdup("video")]
+            defer { words.forEach { free($0) } }
+            var args: [UnsafePointer<CChar>?] = words.map { $0.map { UnsafePointer($0) } } + [nil]
+            var result = mpv_node()
+            guard args.withUnsafeMutableBufferPointer({ mpv_command_ret(handle, $0.baseAddress, &result) }) >= 0 else { return nil }
+            defer { mpv_free_node_contents(&result) }
+            guard result.format == MPV_FORMAT_NODE_MAP, let map = result.u.list?.pointee else { return nil }
+            var width = 0, height = 0, stride = 0, data = Data()
+            for i in 0..<Int(map.num) {
+                let value = map.values[i]
+                switch String(cString: map.keys[i]!) {
+                case "w": width = Int(value.u.int64)
+                case "h": height = Int(value.u.int64)
+                case "stride": stride = Int(value.u.int64)
+                case "data":
+                    if let bytes = value.u.ba?.pointee { data = Data(bytes: bytes.data, count: bytes.size) }
+                default: break
+                }
+            }
+            guard width > 0, height > 0, data.count >= stride * height,
+                  let provider = CGDataProvider(data: data as CFData) else { return nil }
+            // bgr0: синий в младшем байте, четвёртый не используется.
+            return CGImage(width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: stride,
+                           space: CGColorSpaceCreateDeviceRGB(),
+                           bitmapInfo: CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue),
+                           provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        } ?? nil
+    }
 
     /// Просит mpv выйти; уничтожает дескриптор поток событий.
     func quit(completion: (() -> Void)? = nil) {

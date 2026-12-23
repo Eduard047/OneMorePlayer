@@ -9,7 +9,7 @@ enum PlayerAction: String, CaseIterable {
     case fullScreen, exitFullScreen, onTop
     case slower, faster, normalSpeed, frameBack, frameForward
     case jump0, jump1, jump2, jump3, jump4, jump5, jump6, jump7, jump8, jump9
-    case subtitles, audioTrack, replay, help, open
+    case subtitles, audioTrack, replay, help, open, library
     // Следующие этапы.
     case map, night, silence, markA, markB, cut, bookmark, search, screenshot, pip, lock
 }
@@ -57,6 +57,7 @@ enum KeyMap {
     static let bindings: [KeyBinding] = {
         var list: [KeyBinding] = [
             .init(action: .open, keyCode: 31, modifiers: .command, label: "⌘O", menuKey: "o", group: .file),
+            .init(action: .library, keyCode: 33, modifiers: .command, label: "⌘[", menuKey: "[", group: .file),
             .init(action: .playPause, keyCode: 49, label: "␣", menuKey: " ", group: .playback),
             .init(action: .playPauseK, keyCode: 40, label: "K", menuKey: "k", group: .playback),
             .init(action: .back, keyCode: 123, label: "←", menuKey: left, group: .seek, repeats: true),
@@ -82,17 +83,17 @@ enum KeyMap {
             .init(action: .exitFullScreen, keyCode: 53, label: "Esc", menuKey: "\u{1b}", group: .view),
             .init(action: .onTop, keyCode: 17, modifiers: .command, label: "⌘T", menuKey: "t", group: .view),
             .init(action: .help, keyCode: 44, modifiers: .shift, label: "?", menuKey: "?", group: .help),
-            .init(action: .map, keyCode: 5, label: "G", menuKey: "g", group: .view, ready: false),
+            .init(action: .map, keyCode: 5, label: "G", menuKey: "g", group: .view),
             .init(action: .night, keyCode: 45, label: "N", menuKey: "n", group: .sound, ready: false),
             .init(action: .silence, keyCode: 17, label: "T", menuKey: "t", group: .playback, ready: false),
-            .init(action: .markA, keyCode: 34, label: "I", menuKey: "i", group: .playback, ready: false),
-            .init(action: .markB, keyCode: 31, label: "O", menuKey: "o", group: .playback, ready: false),
-            .init(action: .cut, keyCode: 7, label: "X", menuKey: "x", group: .playback, ready: false),
-            .init(action: .bookmark, keyCode: 11, label: "B", menuKey: "b", group: .playback, ready: false),
-            .init(action: .search, keyCode: 3, modifiers: .command, label: "⌘F", menuKey: "f", group: .view, ready: false),
-            .init(action: .screenshot, keyCode: 8, label: "C", menuKey: "c", group: .view, ready: false),
+            .init(action: .markA, keyCode: 34, label: "I", menuKey: "i", group: .playback),
+            .init(action: .markB, keyCode: 31, label: "O", menuKey: "o", group: .playback),
+            .init(action: .cut, keyCode: 7, label: "X", menuKey: "x", group: .playback),
+            .init(action: .bookmark, keyCode: 11, label: "B", menuKey: "b", group: .playback),
+            .init(action: .search, keyCode: 3, modifiers: .command, label: "⌘F", menuKey: "f", group: .view),
+            .init(action: .screenshot, keyCode: 8, label: "C", menuKey: "c", group: .view),
             .init(action: .pip, keyCode: 35, label: "P", menuKey: "p", group: .view, ready: false),
-            .init(action: .lock, keyCode: 37, label: "L", menuKey: "l", group: .view, ready: false),
+            .init(action: .lock, keyCode: 37, label: "L", menuKey: "l", group: .view),
         ]
         let digits: [(PlayerAction, UInt16)] = [
             (.jump0, 29), (.jump1, 18), (.jump2, 19), (.jump3, 20), (.jump4, 21),

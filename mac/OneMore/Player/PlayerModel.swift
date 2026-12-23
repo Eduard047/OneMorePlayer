@@ -36,7 +36,7 @@ final class PlayerModel: ObservableObject {
     var showsTutorial = true
     var notesRecent = true
     let defaults: UserDefaults
-    private var cues: [SubtitleCue] = []
+    private(set) var cues: [SubtitleCue] = []
 
     private(set) var videoSize = CGSize.zero
     var onVideoSize: ((CGSize) -> Void)?
@@ -45,20 +45,44 @@ final class PlayerModel: ObservableObject {
     var onExitFullScreen: (() -> Bool)?
     var onToggleOnTop: (() -> Void)?
     var onOpen: (() -> Void)?
+    var onAdd: (() -> Void)?
+    var onScreen: ((Bool) -> Void)?
     var onChange: (() -> Void)?
+
+    let library: LibraryModel
+    @Published var overlay: PlayerOverlay? {
+        didSet { if (overlay == nil) != (oldValue == nil) { overlay == nil ? releasePanel() : holdPanel() } }
+    }
+    /// Выбранная строка или клетка открытой панели.
+    @Published var overlayIndex = 0
+    @Published var query = "" { didSet { if query != oldValue { overlayIndex = 0 } } }
+    @Published var mapCount = 24
+    @Published var mapImages: [Int: CGImage] = [:]
+    var mapFlag: Offline.Flag?
+    @Published var bookmarks: [Double] = []
+    @Published var pointA: Double?
+    @Published var pointB: Double?
+    @Published var savedFile: URL?
+    @Published var cutting = false
+    @Published var locked = false
+    var unlockWork: DispatchWorkItem?
+    var savedEnd = 0.0
+    /// Самопроверка пишет во временную папку, а не в ~/Movies и ~/Pictures.
+    var moviesFolder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
+    var picturesFolder = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
 
     private var series = SeekAccumulator()
     private var autoAdvance = AutoAdvance()
     private var resumeGate = ResumeGate()
     private var replay: ReplayPlan?
     private var replayEnabledSubtitle = false
-    private var timeline: SubtitleTimeline?
+    private(set) var timeline: SubtitleTimeline?
     private var queueInfo = PlayQueue.around("", in: [])
     private var baseSpeed = 1.0
     private var badgeEnd = 0.0, flashEnd = 0.0, countdownEnd = 0.0, lastSave = 0.0
     private var zoom = 1.0
-    private var generation = 0
-    private var ready = false
+    private(set) var generation = 0
+    private(set) var ready = false
     private var ticker: Timer?
     private var activity: NSObjectProtocol?
 
@@ -67,7 +91,8 @@ final class PlayerModel: ObservableObject {
     var hasPrevious: Bool { queueInfo.previous != nil }
     var hasNext: Bool { queueInfo.next != nil }
 
-    init(engine: MPVEngine, store: WatchStore, defaults: UserDefaults = .standard) {
+    init(engine: MPVEngine, store: WatchStore, defaults: UserDefaults = .standard, thumbnails: URL? = nil) {
+        library = LibraryModel(defaults: defaults, store: store, cache: thumbnails)
         self.defaults = defaults
         self.engine = engine
         self.store = store
@@ -93,7 +118,11 @@ final class PlayerModel: ObservableObject {
         if file == url, errorText == nil { return }
         save()
         generation += 1
+        let fromLibrary = url == nil
         url = file
+        if fromLibrary { onScreen?(false) }
+        library.opened(file)
+        resetFeatures()
         queue = VideoFiles.siblings(of: file)
         queueInfo = PlayQueue.around(file.path, in: queue.map { QueueItem(id: $0.path, name: $0.lastPathComponent) })
         ready = false
@@ -173,6 +202,7 @@ final class PlayerModel: ObservableObject {
             position = resume
             flash(L("flash.resumed", TimeFormat.clock(resume)), seconds: 3)
         }
+        bookmarks = store.state(url.path).bookmarks
         store.update(url.path) { $0.lastOpened = Date(); $0.duration = d }
         store.save()
         engine.play()
@@ -260,6 +290,7 @@ final class PlayerModel: ObservableObject {
         mutatePanel { _ = $0.tick(now: time) }
         if seekBadge != nil && time >= badgeEnd { seekBadge = nil }
         if flashText != nil && time >= flashEnd { flashText = nil }
+        if savedFile != nil && time >= savedEnd { savedFile = nil }
         if var card = nextCard, let shown = card.secondsLeft {
             let left = Int((countdownEnd - time).rounded(.up))
             if left <= 0 { playNext(automatic: true) }
@@ -280,7 +311,7 @@ final class PlayerModel: ObservableObject {
 
     // MARK: панель
 
-    private func mutatePanel(_ change: (inout PanelVisibility) -> Void) {
+    func mutatePanel(_ change: (inout PanelVisibility) -> Void) {
         var copy = panel
         change(&copy)
         // Ошибка и карточка без панели не читаются.
@@ -302,7 +333,7 @@ final class PlayerModel: ObservableObject {
     }
 
     /// Человек что-то сделал сам: серии не переключаются без спроса.
-    private func userTouched() {
+    func userTouched() {
         autoAdvance.userTouched()
         mutatePanel { $0.interaction(now: now) }
     }
@@ -379,7 +410,7 @@ final class PlayerModel: ObservableObject {
 
     private static let speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4]
 
-    private func remember(_ change: (inout FolderMemory) -> Void) {
+    func remember(_ change: (inout FolderMemory) -> Void) {
         guard let key = memoryKey else { return }
         var memory = store.folderMemory(key)
         change(&memory)
@@ -456,6 +487,7 @@ final class PlayerModel: ObservableObject {
     // MARK: обучение и открытие перетаскиванием
 
     func startTutorial() {
+        closeOverlay()
         helpShown = false
         soundShown = false
         if tutorial == nil { holdPanel() }
@@ -484,11 +516,67 @@ final class PlayerModel: ObservableObject {
     }
 
     func drop(_ providers: [NSItemProvider]) -> Bool {
-        guard let provider = providers.first(where: { $0.canLoadObject(ofClass: URL.self) }) else { return false }
-        _ = provider.loadObject(ofClass: URL.self) { [weak self] url, _ in
-            if let url { DispatchQueue.main.async { self?.open(url) } }
+        let usable = providers.filter { $0.canLoadObject(ofClass: URL.self) }
+        guard !usable.isEmpty, !locked else { return false }
+        let group = DispatchGroup()
+        let lock = NSLock()
+        nonisolated(unsafe) var urls: [URL] = []
+        for provider in usable {
+            group.enter()
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let url { lock.lock(); urls.append(url); lock.unlock() }
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) { [weak self] in
+            MainActor.assumeIsolated { self?.receive(urls) }
         }
         return true
+    }
+
+    /// Одно видео играет сразу; папки и несколько файлов добавляются в библиотеку.
+    func receive(_ urls: [URL]) {
+        if urls.count == 1, let file = urls.first, !file.hasDirectoryPath, VideoFiles.isVideo(file) || self.url != nil {
+            open(file)
+        } else if !urls.isEmpty {
+            library.add(urls)
+            closeVideo()
+        }
+    }
+
+    /// Назад в библиотеку: место запоминается, видео выгружается.
+    func closeVideo() {
+        guard url != nil else { return }
+        save()
+        endTutorial()
+        generation += 1
+        resetFeatures()
+        engine.pause()
+        engine.unload()
+        ready = false
+        url = nil
+        queue = []
+        queueInfo = PlayQueue.around("", in: [])
+        errorText = nil
+        nextCard = nil
+        seekBadge = nil
+        flashText = nil
+        replay = nil
+        timeline = nil
+        cues = []
+        soundShown = false
+        helpShown = false
+        tracks = TrackList()
+        position = 0
+        duration = 0
+        isPlaying = false
+        // Иначе панель считает, что видео идёт, и прячет кнопки окна.
+        mutatePanel { $0.setPlaying(false, now: now) }
+        if let a = activity { ProcessInfo.processInfo.endActivity(a); activity = nil }
+        showPanel()
+        library.shown()
+        onScreen?(true)
+        onChange?()
     }
 
     // MARK: «Что он сказал?»
@@ -530,6 +618,22 @@ final class PlayerModel: ObservableObject {
     // MARK: действия из KeyMap
 
     func perform(_ action: PlayerAction) {
+        guard !locked else { return }
+        if url == nil {
+            switch action {
+            case .open: onOpen?()
+            case .help: helpShown.toggle()
+            case .search: library.focusSearch += 1
+            case .library: library.up()
+            case .exitFullScreen:
+                if helpShown { helpShown = false }
+                else if onExitFullScreen?() != true { library.up() }
+            case .fullScreen: onToggleFullScreen?()
+            case .onTop: onToggleOnTop?()
+            default: break
+            }
+            return
+        }
         switch action {
         case .playPause, .playPauseK: togglePlay()
         case .back: seek(by: -5)
@@ -546,8 +650,9 @@ final class PlayerModel: ObservableObject {
         case .fullScreen: onToggleFullScreen?()
         case .exitFullScreen:
             if helpShown { helpShown = false }
+            else if overlay != nil { closeOverlay() }
             else if nextCard != nil { nextCard = nil }
-            else { _ = onExitFullScreen?() }
+            else if onExitFullScreen?() != true { closeVideo() }
         case .onTop: onToggleOnTop?()
         case .slower: changeSpeed(Self.speeds.last { $0 < baseSpeed - 0.001 } ?? 0.25)
         case .faster: changeSpeed(Self.speeds.first { $0 > baseSpeed + 0.001 } ?? 4)
@@ -564,9 +669,18 @@ final class PlayerModel: ObservableObject {
         case .subtitles: toggleSubtitles()
         case .audioTrack: nextAudio()
         case .replay: sayAgain()
-        case .help: helpShown.toggle()
+        case .help: closeOverlay(); helpShown.toggle()
         case .open: onOpen?()
-        case .map, .night, .silence, .markA, .markB, .cut, .bookmark, .search, .screenshot, .pip, .lock: break
+        case .library: closeVideo()
+        case .map: overlay == .map ? closeOverlay() : openMap()
+        case .markA: setPointA()
+        case .markB: setPointB()
+        case .cut: cut()
+        case .bookmark: addBookmark()
+        case .search: openSearch()
+        case .screenshot: snapshotFrame()
+        case .lock: lock()
+        case .night, .silence, .pip: break
         }
     }
 

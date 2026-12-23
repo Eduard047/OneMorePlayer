@@ -12,10 +12,13 @@ struct PlayerView: View {
 
     var body: some View {
         ZStack {
-            InputArea(model: model)
-            if model.url == nil { empty }
-            if model.panel.isVisible && model.url != nil && model.tutorial == nil { ControlsView(model: model) }
+            if model.url == nil { LibraryView(model: model, library: model.library) }
+            else { InputArea(model: model) }
+            if model.panel.isVisible && model.url != nil && model.tutorial == nil && !model.locked { ControlsView(model: model) }
             cards
+            if let overlay = model.overlay { OverlayView(model: model, overlay: overlay) }
+            if model.locked { lock }
+            saved
             if let tutorial = model.tutorial { TutorialView(model: model, tutorial: tutorial) }
             // Ответ на клавишу виден и во время обучения.
             badges
@@ -31,10 +34,35 @@ struct PlayerView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { model.drop($0) }
     }
 
-    private var empty: some View {
-        VStack(spacing: 14) {
-            Text(L("panel.openFile")).font(.title3)
-            Button(L("key.open")) { model.onOpen?() }.help(KeyMap.tooltip(.open))
+    private var lock: some View {
+        ZStack(alignment: .bottom) {
+            LockShield()
+            Label(L("panel.locked"), systemImage: "lock.fill")
+                .font(.subheadline)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Capsule().fill(Color.black.opacity(0.6)))
+                .padding(.bottom, 16)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private var saved: some View {
+        if let file = model.savedFile, !model.locked {
+            VStack {
+                Spacer()
+                Hug(maxWidth: 420) {
+                    VStack(spacing: 8) {
+                        Text(L("panel.saved", file.lastPathComponent))
+                            .lineLimit(2).truncationMode(.middle).multilineTextAlignment(.center)
+                        Button(L("panel.reveal")) { model.revealSaved() }.buttonStyle(AccentButton())
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                }
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.9)))
+                .padding(.horizontal, 16)
+                .padding(.bottom, 92)
+            }
         }
     }
 
