@@ -156,6 +156,22 @@ final class PlacementTests: XCTestCase {
         press("player.close") { !self.element("player.surface").exists }
     }
 
+    func testWideMKVAfterRotationAndZoom() {
+        open("wide 1.mkv")
+        settle()
+        check("wide-landscape", aspect: wide)
+        rotate()
+        check("wide-portrait", aspect: wide)
+        rotate()
+        check("wide-landscape-again", aspect: wide)
+        element("player.surface").pinch(withScale: 2.5, velocity: 3)
+        settle()
+        check("wide-fill", aspect: wide, fill: true)
+        element("player.surface").pinch(withScale: 0.4, velocity: -3)
+        settle()
+        check("wide-fit-again", aspect: wide)
+    }
+
     func testTallMKV() {
         open("tall.mkv")
         settle()
@@ -271,16 +287,22 @@ final class MPVUITests: XCTestCase {
         add(attachment)
     }
 
-    private func sheet(_ id: String) {
-        showPanel()
-        element(id).tap()
-        pause(1)
-        // Панель могла спрятаться между проверкой и касанием: тогда шторка не открылась.
-        if !app.buttons["Done"].exists, !app.buttons["more.done"].exists {
-            showPanel()
-            element(id).tap()
-            pause(1)
+    /// На занятом Mac панель успевает спрятаться раньше касания: место кнопки запоминается, промах повторяется.
+    private func press(_ id: String, until done: () -> Bool) {
+        for _ in 0..<5 where !done() {
+            if !element(id).exists { showPanel() }
+            let button = element(id)
+            guard button.exists else { continue }
+            let frame = button.frame
+            guard frame.width.isFinite, frame.width > 0 else { continue }
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            pause(1.5)
         }
+    }
+
+    private func sheet(_ id: String) {
+        press(id) { self.app.buttons["Done"].exists || self.app.buttons["more.done"].exists }
     }
 
     private func scroll(to row: XCUIElement) {
@@ -576,8 +598,18 @@ final class MPVUITests: XCTestCase {
         keep("licences")
     }
 
+    /// Кнопка называет то, что сделает: «Play» значит, что видео стоит.
+    private func playPause(to label: String) {
+        press("player.playPause") {
+            self.panel()
+            return self.element("player.playPause").exists && self.element("player.playPause").label == label
+        }
+    }
+
     func testNightSoundAndSkipSilence() {
         open("gaps.mkv")
+        // Ролик короткий: пока включаются настройки, он стоит, иначе на занятом Mac успевает кончиться.
+        playPause(to: "Play")
         sheet("player.more")
         XCTAssertEqual(flip("Night sound").value as? String, "1")
         keep("night-on")
@@ -585,7 +617,9 @@ final class MPVUITests: XCTestCase {
         XCTAssertEqual(flip("Skip silence").value as? String, "1")
         keep("silence-on")
         app.buttons["more.done"].tap()
-        pause(14)
+        playPause(to: "Pause")
+        // Первая тишина на 5-й секунде; дольше нельзя, без тишины ролик успеет кончиться.
+        pause(8)
         sheet("player.more")
         openExtra()
         let status = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Silence skipped'")).firstMatch
