@@ -146,7 +146,8 @@ final class SelfTest {
         }
         Task {
             await run()
-            if !["pass3", "smart", "engine"].contains(where: CommandLine.arguments.contains) { await pass3() }
+            if !["pass3", "smart", "engine", "cloud", "realcloud"].contains(where: CommandLine.arguments.contains) { await pass3() }
+            if !["pass3", "smart", "engine", "cloud", "realcloud"].contains(where: CommandLine.arguments.contains) { await cloudSuite() }
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
             sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
@@ -165,6 +166,9 @@ final class SelfTest {
         // «--only smart»: только проверки этапа 5b.
         if CommandLine.arguments.contains("smart") { await stage5b(); return }
         if CommandLine.arguments.contains("pass3") { await pass3(); return }
+        // «cloud»: только место в iCloud.
+        if CommandLine.arguments.contains("cloud") { await cloudSuite(); return }
+        if CommandLine.arguments.contains("realcloud") { await realCloud(); return }
         model.open(file)
         await wait { model.duration > 0 && model.isPlaying }
         check("open", model.duration > 90 && model.isPlaying, "длина \(model.duration)")

@@ -28,7 +28,10 @@ struct RootView: View {
             .onOpenURL { app.openExternal($0) }
             .onAppear { app.library.reload() }
             .onChange(of: scenePhase) { phase in
-                if phase == .active { app.library.reload() }
+                if phase == .active {
+                    app.cloud.refresh()
+                    app.library.reload()
+                }
             }
             .preferredColorScheme(.dark)
             .tint(Theme.accent)

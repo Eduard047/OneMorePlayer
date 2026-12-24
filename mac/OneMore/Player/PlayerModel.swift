@@ -110,6 +110,12 @@ final class PlayerModel: ObservableObject {
     var introSkipper = IntroSkipper()
     private var dragOrigin: Double?
     private var mouse = NSPoint.zero
+    /// Обмен местом просмотра между устройствами через iCloud.
+    @Published var cloudSync = true { didSet { defaults.set(cloudSync, forKey: "cloudSync") } }
+    /// nil: в этой сборке нет iCloud, и переключатель скрыт.
+    @Published private(set) var cloud: CloudPositions?
+    /// Видео оставлено: позднее сохранение затёрло бы взятое из iCloud.
+    private var released = false
     var onToggleCompact: (() -> Void)?
     var onSettings: (() -> Void)?
     var onOpenSettings: (() -> Void)?
@@ -154,6 +160,7 @@ final class PlayerModel: ObservableObject {
         remind = defaults.object(forKey: "recap") as? Bool ?? true
         autoSkipIntro = defaults.bool(forKey: "autoSkipIntro")
         subtitleBox = defaults.bool(forKey: "subtitleBox")
+        cloudSync = defaults.object(forKey: "cloudSync") as? Bool ?? true
         applySubtitleLook()
         engine.onEvent = { [weak self] event in self?.handle(event) }
         outputWatch = OutputWatch { [weak self] in self?.outputLost() }
@@ -182,13 +189,23 @@ final class PlayerModel: ObservableObject {
         pause()
     }
 
+    // MARK: iCloud
+
+    /// Приложение даёт настоящее хранилище только подписанной с правом сборке, самопроверка своё в памяти.
+    func attachCloud(_ values: CloudKeyValues) {
+        cloud = CloudPositions(store: store, cloud: values, enabled: $cloudSync.eraseToAnyPublisher()) { [weak self] in
+            self?.store.save()
+            self?.library.identifyAgain()
+        }
+    }
+
     // MARK: открытие
 
     func open(_ file: URL) {
         let file = file.standardizedFileURL
         // Система может прислать тот же файл второй раз (аргумент запуска и «Открыть»).
         if file == url, errorText == nil { return }
-        save()
+        leave()
         generation += 1
         let fromLibrary = url == nil
         url = file
@@ -259,6 +276,9 @@ final class PlayerModel: ObservableObject {
     private func loaded(duration d: Double, size: CGSize) {
         guard let url else { return }
         ready = true
+        released = false
+        // До чтения записи: новости, пришедшие во время загрузки, уже в ней, а после этого место не прыгает.
+        store.hold(url.path)
         duration = d
         if size.width > 0, size.height > 0 { videoSize = size; onVideoSize?(size) }
         let memory = memoryKey.map { store.folderMemory($0) } ?? FolderMemory()
@@ -373,7 +393,7 @@ final class PlayerModel: ObservableObject {
         if let plan = replay, Replay.isFinished(plan, position: time) || Replay.wasLeft(plan, position: time) { endReplay() }
         updateIntro(time)
         skipSilenceIfNeeded(time)
-        if isPlaying && now - lastSave >= ResumeRules.saveEvery { save() }
+        if isPlaying && now - lastSave >= ResumeRules.saveEvery { save(periodic: true) }
     }
 
     private func ended() {
@@ -419,14 +439,24 @@ final class PlayerModel: ObservableObject {
         }
     }
 
-    func save() {
-        guard ready, let url, duration > 0, resumeGate.isOpen else { return }
+    func save(periodic: Bool = false) {
+        guard ready, !released, let url, duration > 0, resumeGate.isOpen else { return }
         lastSave = now
         let time = position
         store.update(url.path) {
             $0.position = ResumeRules.isWatched(position: time, duration: duration) ? 0 : time
+            // Смотрят заново: отметка снимается, как на iPhone.
             if ResumeRules.isWatched(position: time, duration: duration) { $0.watched = true }
+            else if time > ResumeRules.minimumPosition { $0.watched = false }
         }
+        store.save(pushNow: !periodic)
+    }
+
+    /// Последнее сохранение открытого видео (закрытие, другое видео, выход): после него новости о нём снова принимаются.
+    func leave() {
+        save()
+        released = true
+        store.hold(nil)
         store.save()
     }
 
@@ -705,7 +735,7 @@ final class PlayerModel: ObservableObject {
     /// Назад в библиотеку: место запоминается, видео выгружается.
     func closeVideo() {
         guard url != nil else { return }
-        save()
+        leave()
         endTutorial()
         generation += 1
         resetFeatures()
@@ -856,7 +886,7 @@ final class PlayerModel: ObservableObject {
     }
 
     func shutdown(completion: @escaping () -> Void) {
-        save()
+        leave()
         analysisCancel?.set()
         gain.stop()
         ticker?.invalidate()

@@ -50,6 +50,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             remembersFrame = false
         }
 #endif
+        // Настоящее хранилище только у сборки с правом; прогоны самопроверки его не трогают.
+        var testRun = false
+#if DEBUG
+        testRun = selftest || probe
+#endif
+        let cloudValues: CloudKeyValues? = !testRun && CloudPositions.entitled ? UbiquitousKeyValues() : nil
         var thumbnails: URL?
 #if DEBUG
         if selftest { thumbnails = SelfTest.fresh("thumbs") }
@@ -62,6 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             model.analysisFolder = SelfTest.fresh("analysis")
         }
 #endif
+        if let cloudValues { model.attachCloud(cloudValues) }
         let controller = PlayerWindowController(model: model, remembersFrame: remembersFrame)
         self.model = model
         self.controller = controller
@@ -97,6 +104,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.window.makeKeyAndOrderFront(nil)
         NSApp.activate()
         if let url = pending ?? file { model.open(url) }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        model?.cloud?.refresh()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

@@ -73,6 +73,16 @@ final class OneMoreUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.32))
     }
 
+    func testSettingsShowCloudSwitch() {
+        let button = app.buttons["Настройки"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15), "нет кнопки настроек")
+        button.tap()
+        let toggle = app.switches["Место просмотра в iCloud"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "нет переключателя iCloud")
+        XCTAssertEqual(toggle.value as? String, "1")
+        attach("settings-cloud")
+    }
+
     func testLaunchShowsLibrary() {
         XCTAssertTrue(element("video-sample.mp4").waitForExistence(timeout: 15))
         attach("library")

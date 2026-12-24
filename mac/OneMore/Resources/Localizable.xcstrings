@@ -3732,19 +3732,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One More plays the videos you have on your own Mac. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app does not use the network.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose.\n\nWhat the app stores on your Mac: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, and preview images. A frame or clip you save goes to your Pictures or Movies folder.\n\nWhen data leaves your Mac: only when you do it yourself, for example by sharing a clip with an app you choose. A backup service such as Time Machine may copy the app’s data under its own terms; you control it in System Settings.\n\nDeleting data: some settings files can remain in your Library folder after you delete the app, until you delete them. Saved frames and clips stay with your other files. You can withdraw access to folders in System Settings at any time."
+            "value" : "One More plays the videos you have on your own Mac. We do not collect, send, sell or share any personal data. There is no account, no advertising, no analytics and no third-party tracking. The app itself opens no network connections.\n\nWhat the app reads: only the videos, folders and subtitle files you allow or choose.\n\nWhat the app stores on your Mac: where you stopped in each video, bookmarks, intro marks, settings, chosen subtitle files and audio tracks, and preview images. A frame or clip you save goes to your Pictures or Movies folder.\n\nWhen data leaves your Mac: if “Watch position in iCloud” is on (it is by default), the system stores where you stopped in your private iCloud so that your other devices can continue from there; file names and videos are not sent, and we cannot see this data. Otherwise only when you do it yourself, for example by sharing a clip with an app you choose. A backup service such as Time Machine may copy the app’s data under its own terms; you control it in System Settings.\n\nDeleting data: some settings files can remain in your Library folder after you delete the app, until you delete them. To delete the places stored in iCloud, turn “Watch position in iCloud” off on all your devices and choose to delete them. Saved frames and clips stay with your other files. You can withdraw access to folders in System Settings at any time."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One More проигрывает видео, которые лежат на вашем Mac. Мы не собираем, не отправляем, не продаём и не передаём личные данные. Здесь нет учётной записи, рекламы, статистики и слежки. Приложение не выходит в сеть.\n\nЧто приложение читает: только видео, папки и файлы субтитров, которые вы разрешили или выбрали.\n\nЧто хранится на Mac: место остановки в каждом видео, закладки, отметки заставки, настройки, выбранные субтитры и дорожки, картинки предпросмотра. Сохранённый кадр или отрезок попадает в «Изображения» или «Фильмы».\n\nКогда данные покидают Mac: только по вашему действию, например когда вы сами отправляете отрезок. Резервное копирование (например, Time Machine) может копировать данные приложения по своим правилам; оно настраивается в системе.\n\nУдаление данных: после удаления приложения часть настроек может остаться в папке «Библиотека», пока вы их не удалите. Сохранённые кадры и отрезки остаются среди ваших файлов. Доступ к папкам можно отозвать в настройках системы."
+            "value" : "One More проигрывает видео, которые лежат на вашем Mac. Мы не собираем, не отправляем, не продаём и не передаём личные данные. Здесь нет учётной записи, рекламы, статистики и слежки. Само приложение не открывает сетевых соединений.\n\nЧто приложение читает: только видео, папки и файлы субтитров, которые вы разрешили или выбрали.\n\nЧто хранится на Mac: место остановки в каждом видео, закладки, отметки заставки, настройки, выбранные субтитры и дорожки, картинки предпросмотра. Сохранённый кадр или отрезок попадает в «Изображения» или «Фильмы».\n\nКогда данные покидают Mac: если включено «Место просмотра в iCloud» (по умолчанию включено), система хранит в вашем личном iCloud, где вы остановились, чтобы другие ваши устройства продолжили с того же места; названия файлов и сами видео не отправляются, и мы этих данных не видим. В остальном только по вашему действию, например когда вы сами отправляете отрезок. Резервное копирование (например, Time Machine) может копировать данные приложения по своим правилам; оно настраивается в системе.\n\nУдаление данных: после удаления приложения часть настроек может остаться в папке «Библиотека», пока вы их не удалите. Чтобы удалить места, сохранённые в iCloud, выключите «Место просмотра в iCloud» на всех своих устройствах и выберите удаление. Сохранённые кадры и отрезки остаются среди ваших файлов. Доступ к папкам можно отозвать в настройках системы."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One More відтворює відео, що є на вашому Mac. Ми не збираємо, не надсилаємо, не продаємо й не передаємо особисті дані. Тут немає облікового запису, реклами, статистики та стеження. Застосунок не виходить у мережу.\n\nЩо застосунок читає: лише відео, папки та файли субтитрів, які ви дозволили чи вибрали.\n\nЩо зберігається на Mac: місце зупинки в кожному відео, закладки, позначки заставки, налаштування, вибрані субтитри та доріжки, зображення попереднього перегляду. Збережений кадр чи уривок потрапляє до «Зображень» або «Фільмів».\n\nКоли дані залишають Mac: лише з вашої дії, наприклад коли ви самі надсилаєте уривок. Резервне копіювання (наприклад, Time Machine) може копіювати дані застосунку за власними правилами; воно налаштовується в системі.\n\nВидалення даних: після видалення застосунку частина налаштувань може лишитися в папці «Бібліотека», доки ви їх не приберете. Збережені кадри та уривки лишаються серед ваших файлів. Доступ до папок можна відкликати в налаштуваннях системи."
+            "value" : "One More відтворює відео, що є на вашому Mac. Ми не збираємо, не надсилаємо, не продаємо й не передаємо особисті дані. Тут немає облікового запису, реклами, статистики та стеження. Сам застосунок не відкриває мережевих з’єднань.\n\nЩо застосунок читає: лише відео, папки та файли субтитрів, які ви дозволили чи вибрали.\n\nЩо зберігається на Mac: місце зупинки в кожному відео, закладки, позначки заставки, налаштування, вибрані субтитри та доріжки, зображення попереднього перегляду. Збережений кадр чи уривок потрапляє до «Зображень» або «Фільмів».\n\nКоли дані залишають Mac: якщо ввімкнено «Місце перегляду в iCloud» (типово ввімкнено), система зберігає у вашому приватному iCloud, де ви зупинилися, щоб інші ваші пристрої продовжили з того самого місця; назви файлів і самі відео не надсилаються, і ми цих даних не бачимо. В інших випадках лише з вашої дії, наприклад коли ви самі надсилаєте уривок. Резервне копіювання (наприклад, Time Machine) може копіювати дані застосунку за власними правилами; воно налаштовується в системі.\n\nВидалення даних: після видалення застосунку частина налаштувань може лишитися в папці «Бібліотека», доки ви їх не приберете. Щоб видалити місця, збережені в iCloud, вимкніть «Місце перегляду в iCloud» на всіх своїх пристроях і виберіть видалення. Збережені кадри та уривки лишаються серед ваших файлів. Доступ до папок можна відкликати в налаштуваннях системи."
           }
         }
       }
@@ -4411,6 +4411,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Натисніть ↑, щоб зробити гучніше, до 200 %.\nКлавіша ↓ робить тихіше."
+          }
+        }
+      }
+    },
+    "settings.cloud" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch position in iCloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Место просмотра в iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Місце перегляду в iCloud"
+          }
+        }
+      }
+    },
+    "settings.cloudFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same file on your iPhone, iPad and Mac continues from the same place; only the place is stored, in your own iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Один и тот же файл на iPhone, iPad и Mac продолжается с того же места; в вашем iCloud хранится только это место."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Той самий файл на iPhone, iPad і Mac продовжується з того самого місця; у вашому iCloud зберігається лише це місце."
+          }
+        }
+      }
+    },
+    "cloud.delete.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the saved places from iCloud?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить сохранённые места из iCloud?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити збережені місця з iCloud?"
+          }
+        }
+      }
+    },
+    "cloud.delete.yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete from iCloud"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалить из iCloud"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалити з iCloud"
+          }
+        }
+      }
+    },
+    "cloud.delete.keep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити"
+          }
+        }
+      }
+    },
+    "cloud.delete.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They stay on this device."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом устройстве они останутся."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На цьому пристрої вони залишаться."
           }
         }
       }

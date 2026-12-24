@@ -45,7 +45,7 @@ def add_tree(project, group, directory, target)
     reference = group.new_reference(name)
     case File.extname(name)
     when '.swift' then target.source_build_phase.add_file_reference(reference)
-    when '.plist' then next
+    when '.plist', '.entitlements' then next
     else target.resources_build_phase.add_file_reference(reference)
     end
   end
@@ -93,8 +93,8 @@ common = {
   'IPHONEOS_DEPLOYMENT_TARGET' => '16.0',
   'TARGETED_DEVICE_FAMILY' => '1,2',
   'CODE_SIGN_STYLE' => 'Automatic',
-  'CURRENT_PROJECT_VERSION' => '13',
-  'MARKETING_VERSION' => '1.5.1',
+  'CURRENT_PROJECT_VERSION' => '14',
+  'MARKETING_VERSION' => '1.6',
   'PRODUCT_NAME' => '$(TARGET_NAME)'
 }
 
@@ -103,6 +103,7 @@ app.build_configurations.each do |config|
   s.merge!(common)
   s['PRODUCT_BUNDLE_IDENTIFIER'] = 'app.onemore.player'
   s['INFOPLIST_FILE'] = 'OneMore/Resources/Info.plist'
+  s['CODE_SIGN_ENTITLEMENTS'] = 'OneMore/Resources/OneMore.entitlements'
   s['GENERATE_INFOPLIST_FILE'] = 'NO'
   s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
   s['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = 'AccentColor'

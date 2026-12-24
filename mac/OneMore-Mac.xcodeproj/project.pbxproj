@@ -17,6 +17,7 @@
 		1ACFA4F4F1B5341C15F2D975 /* SelfTest+Smart.swift in Sources */ = {isa = PBXBuildFile; fileRef = C471E39873401D2487B0E8C4 /* SelfTest+Smart.swift */; };
 		22495A5914405067017C7AAB /* GainDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F28187873F79994290F7E469 /* GainDriver.swift */; };
 		22D99BE5CE0B259743F9414D /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03E1784CDF348C6B06F0C4B2 /* KeyMap.swift */; };
+		26704C71CFF6820288DF0AAF /* SelfTest+Cloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA70884C8A1BA832438E83C4 /* SelfTest+Cloud.swift */; };
 		2D2BB5D08C3C489D568E4064 /* PlayerCore in Frameworks */ = {isa = PBXBuildFile; productRef = 9EDFB3A50783149B761D3B5E /* PlayerCore */; };
 		32C924A91292D1799A1EB465 /* OutputWatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 939A461B5A77B7E476418B58 /* OutputWatch.swift */; };
 		34635F398ACCD470EBDEF535 /* SelfTest+Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3432A6BA2695FEE474AFBA9B /* SelfTest+Library.swift */; };
@@ -40,6 +41,7 @@
 		81678A323BC09266B04EEA34 /* PlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE4A0F3DB9B2A2E6E6149D0 /* PlayerTests.swift */; };
 		897D8383C8B3A82CFC44E713 /* VideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA4561A1A0AC8D5C6300831 /* VideoView.swift */; };
 		8B3C6A1B713DC4AEBBC65778 /* Strings.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1EC0475E1383338C342E828 /* Strings.swift */; };
+		9640E04461430A90A0267DFC /* CloudPositions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 122C914205B061C0F8EB200F /* CloudPositions.swift */; };
 		972A292B2BDEA9D050BCBCD1 /* SelfTest+Pass3.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53FBC4DBB25B5294EE4A2FC /* SelfTest+Pass3.swift */; };
 		9C21E4C631BF258D60EA86CF /* Offline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43134897320F76FD3E3A4C81 /* Offline.swift */; };
 		9CF9EF83F76A96947C5BBDD2 /* Thumbnails.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFEF7A0C8A8A5EA156F4DAEB /* Thumbnails.swift */; };
@@ -78,6 +80,7 @@
 		0BAF4E345C9F371D09BCBF88 /* KeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardView.swift; sourceTree = "<group>"; };
 		0C158B3936A1258A7F504F68 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		0DF13ACB7749AAD10614D7E7 /* LibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
+		122C914205B061C0F8EB200F /* CloudPositions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudPositions.swift; sourceTree = "<group>"; };
 		1D64A3E40B2AD67E023C724B /* TutorialTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialTests.swift; sourceTree = "<group>"; };
 		1DC6EFE3A29A0025D5C306BC /* SelfTest+Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SelfTest+Engine.swift"; sourceTree = "<group>"; };
 		235DBDFBB8ECE354187465E0 /* InputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputView.swift; sourceTree = "<group>"; };
@@ -126,6 +129,7 @@
 		EEFDFACD13B90C069C58F009 /* PlayerModel+Features.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerModel+Features.swift"; sourceTree = "<group>"; };
 		F28187873F79994290F7E469 /* GainDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GainDriver.swift; sourceTree = "<group>"; };
 		F717CBB5DEFE459B5F881ED1 /* LibraryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModel.swift; sourceTree = "<group>"; };
+		FA70884C8A1BA832438E83C4 /* SelfTest+Cloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SelfTest+Cloud.swift"; sourceTree = "<group>"; };
 		FEE1EB01AD5D629B7DDA9CE1 /* AudioAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioAnalysis.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -271,6 +275,7 @@
 				2C82465864D3A2695798C19D /* Probe.swift */,
 				9C5941B5E0C2424402D8AE27 /* SeekTest.swift */,
 				9C018E21F80A8F89250C1864 /* SelfTest.swift */,
+				FA70884C8A1BA832438E83C4 /* SelfTest+Cloud.swift */,
 				1DC6EFE3A29A0025D5C306BC /* SelfTest+Engine.swift */,
 				3432A6BA2695FEE474AFBA9B /* SelfTest+Library.swift */,
 				A53FBC4DBB25B5294EE4A2FC /* SelfTest+Pass3.swift */,
@@ -291,6 +296,7 @@
 		F87DF99BBA1FEBDCDDEBA8B3 /* Library */ = {
 			isa = PBXGroup;
 			children = (
+				122C914205B061C0F8EB200F /* CloudPositions.swift */,
 				F717CBB5DEFE459B5F881ED1 /* LibraryModel.swift */,
 				9E9BEB5E746EAEE047CDB86A /* LibraryView.swift */,
 				DFEF7A0C8A8A5EA156F4DAEB /* Thumbnails.swift */,
@@ -407,6 +413,7 @@
 				FB5A0C83161BAF6E81F0CFA7 /* AppDelegate.swift in Sources */,
 				5604FEDC91EB635E9312B822 /* AudioAnalysis.swift in Sources */,
 				F355264963BDDBA05F8DBDCA /* ClipExport.swift in Sources */,
+				9640E04461430A90A0267DFC /* CloudPositions.swift in Sources */,
 				153D90D2FD03A2EF261B614E /* ControlsView.swift in Sources */,
 				22495A5914405067017C7AAB /* GainDriver.swift in Sources */,
 				C875A4D972E5B9A0DABDEB1F /* HelpView.swift in Sources */,
@@ -431,6 +438,7 @@
 				C8ED6CEA13BE44F7385D4FB7 /* Probe.swift in Sources */,
 				65E10AB8328720268C6AED22 /* SeekAccumulator.swift in Sources */,
 				1566213D56CFA84CD45AE52B /* SeekTest.swift in Sources */,
+				26704C71CFF6820288DF0AAF /* SelfTest+Cloud.swift in Sources */,
 				F53F09F46700FEFDAE70FBD9 /* SelfTest+Engine.swift in Sources */,
 				34635F398ACCD470EBDEF535 /* SelfTest+Library.swift in Sources */,
 				972A292B2BDEA9D050BCBCD1 /* SelfTest+Pass3.swift in Sources */,
@@ -477,11 +485,12 @@
 			buildSettings = {
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(OM_ENTITLEMENTS_$(OM_ICLOUD))";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -490,7 +499,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2;
+				OM_ENTITLEMENTS_YES = "OneMore-iCloud.entitlements";
+				OM_ICLOUD = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.mac;
 				PRODUCT_MODULE_NAME = OneMoreMac;
 				PRODUCT_NAME = "One More";
@@ -504,10 +515,11 @@
 			buildSettings = {
 				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "$(OM_ENTITLEMENTS_$(OM_ICLOUD))";
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OneMore/Info.plist;
@@ -515,7 +527,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2;
+				OM_ENTITLEMENTS_YES = "OneMore-iCloud.entitlements";
+				OM_ICLOUD = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = app.onemore.player.mac;
 				PRODUCT_MODULE_NAME = OneMoreMac;
 				PRODUCT_NAME = "One More";

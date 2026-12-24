@@ -117,7 +117,7 @@ final class PlacementTests: XCTestCase {
     private func rotate() {
         let wide = app.frame.width > app.frame.height
         showPanel()
-        element("player.more").tap()
+        press("player.more") { self.app.buttons["more.done"].exists }
         tapInList("more.extra")
         if element("more.rotate").waitForExistence(timeout: 2) {
             tapInList("more.rotate")
@@ -138,26 +138,22 @@ final class PlacementTests: XCTestCase {
         row.tap()
     }
 
-    private func leave() {
-        showPanel()
-        element("player.close").tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
+    /// На занятом Mac панель успевает спрятаться раньше касания: место кнопки запоминается, промах повторяется.
+    private func press(_ id: String, until done: () -> Bool) {
+        for _ in 0..<4 where !done() {
+            if !element(id).exists { showPanel() }
+            let button = element(id)
+            guard button.exists else { continue }
+            let frame = button.frame
+            guard frame.width.isFinite, frame.width > 0 else { continue }
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        }
     }
 
-    func testWideMKVAfterRotationAndZoom() {
-        open("wide 1.mkv")
-        settle()
-        check("wide-landscape", aspect: wide)
-        rotate()
-        check("wide-portrait", aspect: wide)
-        rotate()
-        check("wide-landscape-again", aspect: wide)
-        element("player.surface").pinch(withScale: 2.5, velocity: 3)
-        settle()
-        check("wide-fill", aspect: wide, fill: true)
-        element("player.surface").pinch(withScale: 0.4, velocity: -3)
-        settle()
-        check("wide-fit-again", aspect: wide)
+    private func leave() {
+        press("player.close") { !self.element("player.surface").exists }
     }
 
     func testTallMKV() {

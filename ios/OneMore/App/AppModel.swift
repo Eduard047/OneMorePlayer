@@ -13,14 +13,22 @@ final class AppModel: ObservableObject {
     /// Растёт, когда меняется прогресс просмотра: библиотека перерисовывается.
     @Published private(set) var revision = 0
 
-    init() {
-        let defaults = UITestSupport.defaults()
+    private(set) var cloud: CloudPositions!
+
+    /// Параметры подменяются только тестами.
+    init(defaults: UserDefaults = UITestSupport.defaults(), storeURL: URL? = nil, cloud: CloudKeyValues? = nil) {
         settings = AppSettings(defaults: defaults)
-        store = WatchStore(url: UITestSupport.storeURL())
+        store = WatchStore(url: storeURL ?? UITestSupport.storeURL())
         library = LibraryModel(defaults: defaults)
         library.extraItems = UITestSupport.sampleItems()
         library.store = store
         library.onIdentified = { [weak self] in self?.storeChanged() }
+        // UI-тесты настоящий iCloud не трогают.
+        let values = cloud ?? (UITestSupport.useSample ? MemoryKeyValues() : UbiquitousKeyValues())
+        self.cloud = CloudPositions(store: store, cloud: values, settings: settings) { [weak self] in
+            self?.storeChanged()
+            self?.library.identifyAgain()
+        }
     }
 
     func storeChanged() {

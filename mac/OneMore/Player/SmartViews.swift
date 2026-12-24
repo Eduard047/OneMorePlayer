@@ -175,6 +175,7 @@ struct SettingsView: View {
     @ObservedObject var model: PlayerModel
     var openLicences: () -> Void
     var openPrivacy: () -> Void
+    @State private var askDelete = false
 
     var body: some View {
         Form {
@@ -195,6 +196,20 @@ struct SettingsView: View {
                 }
                 Toggle(L("settings.subtitleBox"), isOn: $model.subtitleBox)
             }
+            if model.cloud != nil {
+                Section {
+                    Toggle(L("settings.cloud"), isOn: $model.cloudSync)
+                        .onChange(of: model.cloudSync) { _, on in if !on { askDelete = true } }
+                        .confirmationDialog(L("cloud.delete.title"), isPresented: $askDelete, titleVisibility: .visible) {
+                            Button(L("cloud.delete.yes"), role: .destructive) { model.cloud?.deletePlaces() }
+                            Button(L("cloud.delete.keep"), role: .cancel) {}
+                        } message: {
+                            Text(L("cloud.delete.message"))
+                        }
+                } footer: {
+                    Text(L("settings.cloudFooter")).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Section(L("settings.about")) {
                 Text("One More \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                 Text(L("settings.components")).font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -204,7 +219,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 660)
+        .frame(width: 440, height: model.cloud == nil ? 660 : 760)
     }
 }
 

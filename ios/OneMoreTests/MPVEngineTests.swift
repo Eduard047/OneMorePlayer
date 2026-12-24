@@ -202,6 +202,23 @@ final class MPVContentTests: XCTestCase {
         }
     }
 
+    /// На паузе выбранная дорожка сразу показывает реплику, а место не меняется.
+    func testSubtitleChosenWhilePausedAppears() async throws {
+        for round in 1...6 {
+            let (engine, log) = try start("subs.mkv")
+            try await wait { log.ready }
+            engine.seek(to: 12.4, exact: true)
+            try await wait { !engine.isSeeking }
+            let id = await engine.tracks().subtitles.first?.id
+            engine.selectSubtitle(id)
+            try await wait(5) { !log.lines.isEmpty }
+            XCTAssertFalse(log.lines.isEmpty, "круг \(round)")
+            try await wait(0.5) { false }
+            XCTAssertEqual(engine.currentTime, 12.4, accuracy: 0.2)
+            stop(engine)
+        }
+    }
+
     func testClipNeedsRoom() {
         XCTAssertNil(ClipExporter.shortage(fileSize: 1_000_000_000, part: 0.1, free: 200_000_000))
         XCTAssertEqual(ClipExporter.shortage(fileSize: 1_000_000_000, part: 0.5, free: 200_000_000), 570_000_000)

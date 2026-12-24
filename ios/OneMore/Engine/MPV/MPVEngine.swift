@@ -437,6 +437,17 @@ final class MPVEngine: PlayerEngine {
             choose("sid", sid)
         }
         if id == nil || picture { onEvent?(.subtitle(nil)) }
+        if id != nil { rereadPausedSubtitles() }
+    }
+
+    /// На паузе реплика новой дорожки может так и не прийти. Точная перемотка на то же место перечитывает
+    /// субтитры. Не сразу: вместе со сменой дорожки она ушла бы на ключевой кадр.
+    private func rereadPausedSubtitles() {
+        let current = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let self, current == generation, ready, !isPlaying, seekTarget == nil, duration > 0 else { return }
+            seek(to: currentTime, exact: true)
+        }
     }
 
     func setControlsCover(_ points: Double) {

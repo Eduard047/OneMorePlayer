@@ -5,6 +5,7 @@ import PlayerCore
 @MainActor
 struct SettingsForm: View {
     @ObservedObject var settings: AppSettings
+    @State private var askDelete = false
 
     var body: some View {
         Form {
@@ -19,6 +20,21 @@ struct SettingsForm: View {
                 Toggle("Самому пропускать заставку", isOn: $settings.autoSkipIntro)
                 Toggle("«Уснул?»: затихать и помнить место", isOn: $settings.sleepDetect)
                 Toggle("Играть в фоне", isOn: $settings.background)
+            }
+            Section {
+                Toggle("Место просмотра в iCloud", isOn: $settings.cloudSync)
+                    .onChange(of: settings.cloudSync) { on in
+                        if !on { askDelete = true }
+                    }
+                    .confirmationDialog("Удалить сохранённые места из iCloud?", isPresented: $askDelete,
+                                        titleVisibility: .visible) {
+                        Button("Удалить из iCloud", role: .destructive) { settings.deleteCloudPlaces() }
+                        Button("Оставить", role: .cancel) {}
+                    } message: {
+                        Text("На этом устройстве они останутся.")
+                    }
+            } footer: {
+                Text("Один и тот же файл на iPhone, iPad и Mac продолжается с того же места; в вашем iCloud хранится только это место.")
             }
             Section("О приложении") {
                 VStack(alignment: .leading, spacing: 4) {

@@ -173,6 +173,14 @@ final class LibraryModel: ObservableObject {
         }
     }
 
+    /// Новости из iCloud или своя отметка: карточки перечитываются, а незнакомые файлы читаются.
+    func identifyAgain() {
+        version += 1
+        guard !loading else { return }
+        let found = items, current = scan
+        Task { await identify(found, current: current) }
+    }
+
     /// Переименованный или перенесённый файл получает своё место обратно.
     private func identify(_ found: [LibraryItem], current: Int) async {
         let wanted = Set(store.needingContent(found.map { (id: $0.id, size: $0.size) }))
@@ -303,12 +311,13 @@ final class LibraryModel: ObservableObject {
     func markWatched(_ id: String) {
         store.update(id) { $0.watched = true; $0.position = 0 }
         store.save()
-        version += 1
+        // Отметка уходит в iCloud, только когда файл прочитан.
+        identifyAgain()
     }
 
     func forget(_ id: String) {
         store.update(id) { $0.watched = false; $0.position = 0 }
         store.save()
-        version += 1
+        identifyAgain()
     }
 }

@@ -213,6 +213,8 @@ final class PlayerModel: ObservableObject {
         endBarScrub()
         settleLastAction()
         save()
+        // После сохранения: пока видео было открыто, с другого устройства могли прийти новости.
+        store.hold(nil)
         loadTask?.cancel()
         silenceTask?.cancel()
         mapFrames?.cancel()
@@ -350,6 +352,10 @@ final class PlayerModel: ObservableObject {
         engine.speed = effectiveSpeed
         engine.volume = userVolume
         engine.setBackgroundPlayback(settings.background)
+        // Новости из iCloud, пришедшие во время загрузки, ещё годятся; после готовности место не прыгает.
+        stateAtOpen = store.state(item.id)
+        bookmarks = stateAtOpen.bookmarks
+        store.hold(item.id)
         pip.attach(engine.pictureInPictureLayer)
 
         let resume = ResumeRules.resumePosition(saved: stateAtOpen.position, duration: d)
@@ -421,7 +427,7 @@ final class PlayerModel: ObservableObject {
         updateIntro(time)
         updateSubtitle(time)
         skipSilenceIfNeeded(time)
-        if isPlaying && now - lastSave >= ResumeRules.saveEvery { save() }
+        if isPlaying && now - lastSave >= ResumeRules.saveEvery { save(periodic: true) }
     }
 
     private func ended() {
@@ -537,7 +543,7 @@ final class PlayerModel: ObservableObject {
         badgeEnd = now + (UITestSupport.useSample ? 4 : 0.6)
     }
 
-    func save() {
+    func save(periodic: Bool = false) {
         guard duration > 0, !failed else { return }
         lastSave = now
         let time = engine.currentTime
@@ -556,7 +562,7 @@ final class PlayerModel: ObservableObject {
                 $0.watched = false
             }
         }
-        store.save()
+        store.save(pushNow: !periodic)
     }
 
     private func observeResume(_ time: Double) {

@@ -101,6 +101,12 @@ final class LibraryModel: NSObject, ObservableObject, PHPhotoLibraryChangeObserv
         }
     }
 
+    /// Из iCloud пришли новости: вдруг какой-то файл из списка теперь есть смысл прочитать.
+    func identifyAgain() {
+        guard !isLoading else { return }
+        Task { await identifyFiles() }
+    }
+
     /// Читаются только те файлы, для которых это что-то решает (и записи версии 1.1, один раз).
     private func identifyFiles() async {
         guard let store else { return }

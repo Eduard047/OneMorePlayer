@@ -29,6 +29,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(subtitleBackground.rawValue, forKey: "subtitleBackground") }
     }
 
+    /// Обмен местом просмотра между устройствами через iCloud.
+    @Published var cloudSync: Bool { didSet { defaults.set(cloudSync, forKey: "cloudSync") } }
+    var deleteCloudPlaces: () -> Void = {}
+
     /// Переключатель «Автопереход» это тот же выбор, что «В конце» в плеере.
     var autoplayNext: Bool {
         get { endAction == .next }
@@ -45,6 +49,7 @@ final class AppSettings: ObservableObject {
         endAction = EndAction(rawValue: defaults.string(forKey: "endAction") ?? "") ?? .next
         recap = flag("recap", true)
         autoSkipIntro = flag("autoSkipIntro", false)
+        cloudSync = flag("cloudSync", true)
         sleepDetect = flag("sleepDetect", true)
         background = flag("background", true)
         let savedSpeed = defaults.double(forKey: "speed")

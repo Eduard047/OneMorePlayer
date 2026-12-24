@@ -13,6 +13,8 @@ public struct VideoState: Codable, Equatable, Sendable {
     public var sleptAfter: Double?
     /// Ключ содержимого файла (ContentKey). nil: ещё не читали (записи 1.1) или это «Фото».
     public var content: String?
+    /// Когда зритель в последний раз сменил место или отметку «просмотрено». nil: записи прежних версий.
+    public var movedAt: Date?
 
     public init() {}
 
@@ -23,7 +25,7 @@ public struct VideoState: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case position, duration, watched, lastOpened, bookmarks, subtitleFile, subtitleOffset, sleptAfter, content
+        case position, duration, watched, lastOpened, bookmarks, subtitleFile, subtitleOffset, sleptAfter, content, movedAt
     }
 
     public init(from decoder: Decoder) throws {
@@ -37,6 +39,7 @@ public struct VideoState: Codable, Equatable, Sendable {
         subtitleOffset = try c.decodeIfPresent(Double.self, forKey: .subtitleOffset) ?? 0
         sleptAfter = try c.decodeIfPresent(Double.self, forKey: .sleptAfter)
         content = try c.decodeIfPresent(String.self, forKey: .content)
+        movedAt = try c.decodeIfPresent(Date.self, forKey: .movedAt)
     }
 }
 
@@ -65,11 +68,23 @@ public struct WatchData: Codable, Equatable, Sendable {
 /// Хранилище в одном JSON-файле. Использовать из одного потока.
 public final class WatchStore {
     private let url: URL
-    public private(set) var data: WatchData
+    public internal(set) var data: WatchData
     private var dirty = false
 
-    public init(url: URL) {
+    let now: () -> Date
+    /// iCloud или его подмена. nil: обмен местами выключен, ничего не читается и не пишется.
+    public var cloud: CloudKeyValues? {
+        didSet { if cloud == nil { pending = []; lastPush = [:] } }
+    }
+    /// Записи, чьё место ещё не отправлено.
+    var pending: Set<String> = []
+    var lastPush: [String: Date] = [:]
+    /// Открытое в плеере видео: чужие новости его не трогают.
+    var held: String?
+
+    public init(url: URL, now: @escaping () -> Date = { Date() }) {
         self.url = url
+        self.now = now
         if let raw = try? Data(contentsOf: url) {
             if let decoded = try? JSONDecoder().decode(WatchData.self, from: raw) {
                 data = decoded
@@ -84,7 +99,7 @@ public final class WatchStore {
     }
 
     /// Под каким ключом лежит запись этого видео.
-    private func key(_ id: String) -> String {
+    func key(_ id: String) -> String {
         data.aliases[id] ?? id
     }
 
@@ -99,10 +114,15 @@ public final class WatchStore {
 
     public func update(_ id: String, _ change: (inout VideoState) -> Void) {
         var value = state(id)
+        let before = value
         change(&value)
+        // Доли секунды это не новое место: иначе просто открытое видео перебило бы чужой прогресс.
+        let moved = abs(value.position - before.position) >= 1 || value.watched != before.watched
+        if moved { value.movedAt = now() }
         if data.videos[key(id)] != value {
             data.videos[key(id)] = value
             dirty = true
+            if moved && cloud != nil { pending.insert(key(id)) }
         }
     }
 
@@ -111,7 +131,8 @@ public final class WatchStore {
     /// Какие файлы списка надо прочитать: у записи нет ключа содержимого, или записи нет,
     /// а файл такого размера уже знаком (переименовали или перенесли).
     public func needingContent(_ files: [(id: String, size: Int64)]) -> [String] {
-        let sizes = Set(data.videos.values.compactMap { $0.content.flatMap(ContentKey.size(of:)) })
+        var sizes = Set(data.videos.values.compactMap { $0.content.flatMap(ContentKey.size(of:)) })
+        sizes.formUnion(cloudSizes())
         return files.filter { file in
             if let record = data.videos[key(file.id)] { return record.content == nil }
             return sizes.contains(file.size)
@@ -154,6 +175,7 @@ public final class WatchStore {
             data.videos[current] = record
         }
         dirty = true
+        reconcile(self.key(id))
         return true
     }
 
@@ -201,8 +223,12 @@ public final class WatchStore {
         if data.hintsShown.insert(key).inserted { dirty = true }
     }
 
-    /// Пишет на диск, только если что-то изменилось.
-    public func save() {
+    func markDirty() { dirty = true }
+
+    /// Пишет на диск, только если что-то изменилось, и отправляет места в облако.
+    /// `pushNow: false` у периодического сохранения во время игры: чаще раза в минуту не отправляется.
+    public func save(pushNow: Bool = true) {
+        flushCloud(pushNow: pushNow)
         guard dirty else { return }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
