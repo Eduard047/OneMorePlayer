@@ -15,11 +15,13 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key><string>Video</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
 			<key>CFBundleTypeRole</key><string>Viewer</string>
 			<key>LSItemContentTypes</key><array><string>public.movie</string><string>public.video</string></array>
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key><string>Video file</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
 			<key>CFBundleTypeRole</key><string>Viewer</string>
 			<key>CFBundleTypeExtensions</key><array><string>mkv</string><string>webm</string><string>avi</string><string>ts</string><string>m2ts</string><string>mts</string><string>flv</string><string>wmv</string><string>ogv</string><string>vob</string></array>
 		</dict>
