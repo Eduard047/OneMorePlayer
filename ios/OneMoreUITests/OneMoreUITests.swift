@@ -202,14 +202,15 @@ final class StoreScreenshots: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.82, dy: 0.32))
     }
 
-    private func launch(_ language: String, position: Int, video: String = "Big Buck Bunny.mp4", paused: Bool = true) {
+    private func launch(_ language: String, position: Int, video: String = "Big Buck Bunny.mp4", paused: Bool = true,
+                        orientation: UIDeviceOrientation = .portrait) {
         app.terminate()
         app = XCUIApplication()
         let locale = ["en": "en_US", "ru": "ru_RU", "uk": "uk_UA"][language]!
         app.launchArguments = ["-storeShoot", "-storePosition", "\(position)", "-storeVideo", video,
                                "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
         if paused { app.launchArguments.append("-uiTestPaused") }
-        XCUIDevice.shared.orientation = .portrait
+        XCUIDevice.shared.orientation = orientation
         app.launchEnvironment["STORE_MEDIA"] = Self.environment["STORE_MEDIA"]! + "/" + language
         app.launch()
     }
@@ -287,6 +288,7 @@ final class StoreScreenshots: XCTestCase {
     }
 
     func testStoreScreenshots() {
+        guard Self.environment["STORE_VIDEO"] == nil else { return }
         let languages = (Self.environment["STORE_LANGS"] ?? "en,ru,uk").split(separator: ",").map(String.init)
         let frames = Set((Self.environment["STORE_FRAMES"] ?? "1,2,3,4,5,6").split(separator: ",").map(String.init))
         for language in languages {
@@ -385,6 +387,84 @@ final class StoreScreenshots: XCTestCase {
                 night.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
                 pause(5)
                 save(language, "06-sleep")
+            }
+        }
+        app.terminate()
+    }
+
+    /// Действия для ролика в магазин (STORE_VIDEO=1): экран в это время пишет `simctl io recordVideo`.
+    /// Время каждого действия по часам Mac дописывается в STORE_OUT/marks.txt: «язык имя до после».
+    func testStoreVideo() throws {
+        guard Self.environment["STORE_VIDEO"] != nil else { return }
+        let marks = URL(fileURLWithPath: Self.environment["STORE_OUT"]!).appendingPathComponent("marks.txt")
+        var lines = ""
+        func act(_ name: String, _ body: () -> Void) {
+            let start = Date().timeIntervalSince1970
+            body()
+            lines += String(format: "%@ %.2f %.2f\n", name, start, Date().timeIntervalSince1970)
+            try? lines.write(to: marks, atomically: true, encoding: .utf8)
+        }
+        let scenes = (Self.environment["STORE_SCENES"] ?? "library,skip,speed,replay,map,next").split(separator: ",").map(String.init)
+        for language in (Self.environment["STORE_LANGS"] ?? "en,ru,uk").split(separator: ",").map(String.init) {
+            for scene in scenes {
+                let episode = ["en": "Episode", "ru": "Серия", "uk": "Серія"][language]!
+                let place = ["library": 92, "skip": 158, "speed": 180, "replay": 134, "map": 104, "next": 70][scene]!
+                let file = scene == "next" ? episode + " 02.mp4" : "Big Buck Bunny.mp4"
+                // Место кнопки карты узнаём на паузе: у идущего видео кнопки прячутся, пока их ищут.
+                var mapButton = CGVector(dx: 0.55, dy: 0.88)
+                if scene == "map" {
+                    launch(language, position: place, orientation: .landscapeLeft)
+                    open(file)
+                    pause(2)
+                    showControls()
+                    let button = element("player.map").frame, screen = app.frame
+                    mapButton = CGVector(dx: button.midX / screen.width, dy: button.midY / screen.height)
+                    lines += "map-button \(mapButton.dx) \(mapButton.dy)\n"
+                }
+                launch(language, position: place, video: file, paused: false,
+                       orientation: scene == "next" ? .portrait : .landscapeLeft)
+                let card = element("video-" + file)
+                XCTAssertTrue(card.waitForExistence(timeout: 20))
+                pause(4)
+                act("\(language)-\(scene)-open") { card.tap() }
+                switch scene {
+                case "library":
+                    pause(4)
+                case "skip":
+                    pause(8)
+                    act("\(language)-skip-tap") {
+                        rightSide.doubleTap()
+                        rightSide.tap()
+                    }
+                    pause(3)
+                case "speed":
+                    pause(8)
+                    act("\(language)-speed-hold") {
+                        rightSide.press(forDuration: 1.8, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.32)),
+                                        withVelocity: .slow, thenHoldForDuration: 1.5)
+                    }
+                    pause(2)
+                case "replay":
+                    pause(9)
+                    act("\(language)-replay-tap") { element("player.surface").twoFingerTap() }
+                    pause(6)
+                case "map":
+                    pause(8)
+                    // По месту, а не по имени: пока ищется элемент, кнопки идущего видео успевают спрятаться.
+                    rightSide.tap()
+                    pause(0.7)
+                    act("\(language)-map-tap") { app.coordinate(withNormalizedOffset: mapButton).tap() }
+                    pause(6)
+                    act("\(language)-map-pick") { app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.62)).tap() }
+                    pause(3)
+                default:
+                    XCUIDevice.shared.orientation = .landscapeLeft
+                    let watch = app.buttons[["en": "Watch", "ru": "Включить", "uk": "Дивитися"][language]!]
+                    XCTAssertTrue(watch.waitForExistence(timeout: 45))
+                    pause(1.5)
+                    act("\(language)-next-tap") { watch.tap() }
+                    pause(4)
+                }
             }
         }
         app.terminate()
