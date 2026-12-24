@@ -34,6 +34,20 @@ const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 fun View.dp(value: Int): Int = context.dp(value)
 
+/** Seven inches and more in the smaller direction. */
+val Context.isTablet: Boolean get() = resources.configuration.smallestScreenWidthDp >= 600
+
+/**
+ * A tablet is looked at from further away, so the player's controls and menus are drawn 1.3 times
+ * larger there. Anything smaller gets this very context back.
+ */
+fun Context.roomy(): Context {
+    if (!isTablet) return this
+    val larger = Configuration()
+    larger.densityDpi = resources.configuration.densityDpi * 13 / 10
+    return ContextThemeWrapper(this, R.style.AppTheme).apply { applyOverrideConfiguration(larger) }
+}
+
 val Context.accent: Int get() = getColor(R.color.accent)
 
 fun rounded(color: Int, radiusPx: Int): GradientDrawable = GradientDrawable().apply {

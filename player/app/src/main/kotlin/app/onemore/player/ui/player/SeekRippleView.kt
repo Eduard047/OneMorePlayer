@@ -6,11 +6,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.view.View
 import android.view.animation.LinearInterpolator
 import app.onemore.player.core.Side
 import app.onemore.player.ui.common.dp
+import app.onemore.player.ui.common.isTablet
 import kotlin.math.max
 import kotlin.math.min
 
@@ -19,12 +21,17 @@ class SeekRippleView(context: Context) : View(context) {
     private val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF }
     private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val tablet = context.isTablet
+
+    /** Where the picture is; a tablet keeps the shade off the black bars. */
+    var picture: Rect? = null
+
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        textSize = dp(16).toFloat()
-        setShadowLayer(dp(4).toFloat(), 0f, 0f, 0xAA000000.toInt())
+        textSize = dp(if (tablet) 28 else 16).toFloat()
+        setShadowLayer(dp(6).toFloat(), 0f, dp(1).toFloat(), SHADOW)
     }
     private val area = Path()
     private val triangle = Path()
@@ -118,6 +125,7 @@ class SeekRippleView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         canvas.save()
+        if (tablet) picture?.takeUnless { it.isEmpty }?.let { canvas.clipRect(it) }
         canvas.clipPath(area)
         canvas.drawPath(area, shade)
         if (waveProgress < 1f) {
@@ -128,12 +136,14 @@ class SeekRippleView(context: Context) : View(context) {
 
         val centre = if (side == Side.LEFT) width * 0.18f else width * 0.82f
         val middle = height / 2f
-        val size = min(dp(14).toFloat(), width * 0.03f)
+        val size = min(dp(if (tablet) 24 else 14).toFloat(), width * 0.03f)
         val direction = if (side == Side.LEFT) -1 else 1
         for (i in 0..2) {
             // Each arrow lights up a third of a cycle after the one before it, outwards.
             val local = (arrowPhase - i * 0.2f + 1f) % 1f
-            arrow.alpha = (70 + 185 * (1f - min(1f, local * 2.2f))).toInt()
+            arrow.alpha = (150 + 105 * (1f - min(1f, local * 2.2f))).toInt()
+            // A shadow stronger than the arrow itself would show through it as dirt.
+            arrow.setShadowLayer(dp(4).toFloat(), 0f, 0f, (arrow.alpha / 3) shl 24)
             val x = centre + direction * (i - 1) * size * 1.25f
             triangle.reset()
             triangle.moveTo(x - direction * size / 2, middle - size * 0.7f)
@@ -142,12 +152,16 @@ class SeekRippleView(context: Context) : View(context) {
             triangle.close()
             canvas.drawPath(triangle, arrow)
         }
-        canvas.drawText(labelText, centre, middle + size + dp(26), text)
+        canvas.drawText(labelText, centre, middle + size + dp(if (tablet) 40 else 26), text)
     }
 
     override fun onDetachedFromWindow() {
         waveAnimator.cancel()
         arrowAnimator.cancel()
         super.onDetachedFromWindow()
+    }
+
+    private companion object {
+        const val SHADOW = 0xE6000000.toInt()
     }
 }

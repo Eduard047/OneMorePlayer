@@ -284,7 +284,7 @@ class PanelHost(context: Context) : FrameLayout(context) {
             view.onClose = { close() }
             setBackgroundColor(0x66000000)
             val params = if (landscape) {
-                frame(sheetWidth(), MATCH, Gravity.END)
+                frame(sheetWidth(view), MATCH, Gravity.END)
             } else {
                 frame(MATCH, WRAP, Gravity.BOTTOM).margins(top = dp(120))
             }
@@ -309,7 +309,7 @@ class PanelHost(context: Context) : FrameLayout(context) {
             val params = view.layoutParams as? LayoutParams ?: return
             val atEnd = params.gravity == Gravity.END
             view.setPadding(0, if (atEnd) safeTop else 0, if (atEnd) safeRight else 0, safeBottom)
-            if (atEnd) params.width = sheetWidth() + safeRight
+            if (atEnd) params.width = sheetWidth(view) + safeRight
             view.layoutParams = params
         } else {
             view.setPadding(safeLeft, safeTop, safeRight, safeBottom)
@@ -317,7 +317,7 @@ class PanelHost(context: Context) : FrameLayout(context) {
     }
 
     /** Narrow windows, e.g. split screen, get a narrower sheet. */
-    private fun sheetWidth(): Int = minOf(dp(360), resources.displayMetrics.widthPixels * 9 / 10)
+    private fun sheetWidth(sheet: View): Int = minOf(sheet.dp(360), resources.displayMetrics.widthPixels * 9 / 10)
 
     private fun dismiss() {
         val view = panel ?: return

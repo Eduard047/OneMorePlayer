@@ -23,6 +23,19 @@ class FeaturesTest {
     }
 
     @Test
+    fun filmMapFillsATabletWindow() {
+        // 24 frames on 10 inches lying down: five across use the height, six would leave a band.
+        assertEquals(5, FilmMap.fit(24, 1232, 700, 6).first)
+        assertEquals(3, FilmMap.fit(24, 776, 1200, 6).first)
+        for (count in FilmMap.DENSITIES) {
+            val (columns, cell) = FilmMap.fit(count, 1232, 700, 6)
+            val rows = (count + columns - 1) / columns
+            assertTrue(columns * cell + (columns - 1) * 6 <= 1232)
+            assertTrue(rows * (cell * 9 / 16) + (rows - 1) * 6 <= 700)
+        }
+    }
+
+    @Test
     fun pinchChangesTheDensity() {
         assertEquals(12, FilmMap.densityAfterPinch(24, 1.5f))
         assertEquals(48, FilmMap.densityAfterPinch(24, 0.6f))

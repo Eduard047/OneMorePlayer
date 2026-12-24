@@ -56,7 +56,7 @@
     <string name="empty_title">No videos</string>
     <string name="empty_text">Record or download a video and it will show up here.</string>
     <string name="nothing_found">Nothing found</string>
-    <string name="folder_root">Phone storage</string>
+    <string name="folder_root">Device storage</string>
     <plurals name="videos_count">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>
@@ -81,7 +81,7 @@
     <string name="rotate">Rotate screen</string>
     <string name="speed">Speed</string>
     <string name="pip">Picture in picture</string>
-    <string name="pip_refused">The phone didn’t open the small window. Allow picture in picture for %s in the phone settings</string>
+    <string name="pip_refused">The device didn’t open the small window. Allow picture in picture for %s in the device settings</string>
     <string name="seek_bar">Playback position</string>
     <string name="time_toggle">Total or remaining time</string>
     <string name="video_surface">Video. Tap to show the controls</string>
@@ -117,14 +117,14 @@
     <string name="error_io">Couldn’t read the file.</string>
     <string name="error_container">This file format is not supported.</string>
     <string name="error_damaged">The file is damaged or incomplete.</string>
-    <string name="error_video_decoder">The phone can’t show %s video.</string>
-    <string name="error_audio_decoder">The phone can’t play %s sound.</string>
-    <string name="error_decoder">The phone couldn’t handle this file.</string>
+    <string name="error_video_decoder">The device can’t show %s video.</string>
+    <string name="error_audio_decoder">The device can’t play %s sound.</string>
+    <string name="error_decoder">The device couldn’t handle this file.</string>
     <string name="error_audio_output">Couldn’t play the sound.</string>
     <string name="error_unknown">Something went wrong during playback.</string>
-    <string name="unsupported_audio">The phone can’t play %s sound. The video will play without sound</string>
-    <string name="audio_switched">The phone can’t play %s sound. Switched to another track</string>
-    <string name="cannot_keep_up">The phone can’t keep up with this video and is skipping frames</string>
+    <string name="unsupported_audio">The device can’t play %s sound. The video will play without sound</string>
+    <string name="audio_switched">The device can’t play %s sound. Switched to another track</string>
+    <string name="cannot_keep_up">The device can’t keep up with this video and is skipping frames</string>
     <string name="subtitles_offer">Use subtitles from this folder?</string>
     <string name="subtitles_offer_grant">Allow</string>
     <string name="subtitles_offer_refused">You can pick a subtitle file yourself</string>
@@ -132,7 +132,7 @@
     <string name="subtitles_none_found">No subtitles with the same name in this folder</string>
     <string name="find_subtitles">Find subtitles next to videos</string>
     <string name="time_of">%1$s / %2$s</string>
-    <string name="unsupported_video">The phone can’t show %s video</string>
+    <string name="unsupported_video">The device can’t show %s video</string>
 
     <string name="subtitles_off">Off</string>
     <string name="subtitles_open">Open a file…</string>
@@ -147,7 +147,7 @@
     <string name="delay_only">Built-in subtitles can only be shifted later</string>
     <string name="smaller">Smaller</string>
     <string name="bigger">Bigger</string>
-    <string name="no_file_picker">This phone has no app for picking files</string>
+    <string name="no_file_picker">This device has no app for picking files</string>
     <string name="subtitle_failed">Couldn’t read subtitles from this file</string>
     <string name="subtitle_lost">The subtitle file is no longer available</string>
     <string name="subtitle_other_video">The video has changed, so subtitles weren’t added</string>
@@ -192,7 +192,7 @@
 
     <!-- Sleep guard -->
     <string name="sleep_prompt_title">Falling asleep?</string>
-    <string name="sleep_prompt_text">Tap the screen or shake the phone to add 15 minutes</string>
+    <string name="sleep_prompt_text">Tap the screen or shake the device to add 15 minutes</string>
     <string name="sleep_extended">Timer extended by 15 minutes</string>
     <string name="sleep_offer">Looks like you fell asleep after %s</string>
     <string name="sleep_offer_other">Looks like you fell asleep after %1$s in “%2$s”</string>
@@ -220,7 +220,7 @@
 
     <!-- Sound -->
     <string name="night_sound">Night sound</string>
-    <string name="night_unsupported">This phone doesn’t support night sound</string>
+    <string name="night_unsupported">This device doesn’t support night sound</string>
     <string name="skip_silence">Skip silence</string>
     <string name="skipped_total">Silence skipped: %s</string>
 

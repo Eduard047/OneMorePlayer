@@ -8,6 +8,7 @@ import android.widget.FrameLayout
 import android.widget.ProgressBar
 import app.onemore.player.R
 import app.onemore.player.core.Clock
+import app.onemore.player.ui.common.roomy
 import app.onemore.player.ui.common.MATCH
 import app.onemore.player.ui.common.PanelHost
 import app.onemore.player.ui.common.Safe
@@ -40,7 +41,7 @@ class PlayerScreen(context: Context, clock: Clock, private val actions: Actions)
     val gestures = GestureLayer(context, clock)
     val ripple = SeekRippleView(context)
     val spinner = ProgressBar(context)
-    val controls = ControlsView(context, actions)
+    val controls = ControlsView(context.roomy(), actions)
     val badge = Badge(context)
     val level = LevelIndicator(context)
     val bubble = PreviewBubble(context)
@@ -51,7 +52,7 @@ class PlayerScreen(context: Context, clock: Clock, private val actions: Actions)
     val recap = RecapStrip(context, actions::recapPicked, actions::recapClosed)
     val warning = WarningBanner(context, actions::next, actions::warningClosed)
     val sleepPrompt = SleepPrompt(context)
-    val nextUp = NextUpCard(context, actions::nextUpWatch, actions::nextUpCancel)
+    val nextUp = NextUpCard(context.roomy(), actions::nextUpWatch, actions::nextUpCancel)
     val error = ErrorCard(context)
     val lock = LockOverlay(context, actions::unlock)
     val panels = PanelHost(context)
@@ -109,10 +110,10 @@ class PlayerScreen(context: Context, clock: Clock, private val actions: Actions)
     private fun applyInsets() {
         controls.applyInsets(safe)
         lock.setBottomInset(safe.bottom)
-        move(speedTag, top = safe.top + dp(60), right = safe.right + dp(12))
-        move(badge, top = safe.top + dp(64))
-        move(level, top = safe.top + dp(64))
-        move(warning, left = safe.left + dp(12), top = safe.top + dp(60), right = safe.right + dp(12))
+        move(speedTag, top = safe.top + controls.dp(60), right = safe.right + dp(12))
+        move(badge, top = safe.top + controls.dp(64))
+        move(level, top = safe.top + controls.dp(64))
+        move(warning, left = safe.left + dp(12), top = safe.top + controls.dp(60), right = safe.right + dp(12))
     }
 
     /** Keeps everything near the bottom above the panel while it shows. */
@@ -155,5 +156,6 @@ class PlayerScreen(context: Context, clock: Clock, private val actions: Actions)
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         subtitles.picture = video.pictureRect()
+        ripple.picture = subtitles.picture
     }
 }

@@ -209,7 +209,7 @@ class SecondRoundTest {
         )
         val activity = open()
         assertTrue(engine.trackList.single { it.id == "a2" }.selected)
-        assertTrue(activity.visibleTexts().toString(), activity.shows("Телефон не воспроизводит звук Dolby Digital Plus. Включил другую дорожку"))
+        assertTrue(activity.visibleTexts().toString(), activity.shows("Устройство не воспроизводит звук Dolby Digital Plus. Включил другую дорожку"))
     }
 
     @Test
@@ -224,12 +224,12 @@ class SecondRoundTest {
         assertTrue(engine.trackList.single { it.id == "a2" }.selected)
         assertEquals(1, engine.recovered)
         assertEquals(null, playback.error)
-        assertTrue(activity.shows("Телефон не воспроизводит звук Dolby Digital Plus. Включил другую дорожку"))
+        assertTrue(activity.shows("Устройство не воспроизводит звук Dolby Digital Plus. Включил другую дорожку"))
         engine.fail(EngineError(ErrorKind.AUDIO_DECODER, "AAC"))
         idle(5_000)
         assertTrue(engine.audioDisabled)
         assertEquals(null, playback.error)
-        assertTrue(activity.visibleTexts().toString(), activity.shows("Телефон не воспроизводит звук AAC. Видео пойдёт без звука"))
+        assertTrue(activity.visibleTexts().toString(), activity.shows("Устройство не воспроизводит звук AAC. Видео пойдёт без звука"))
         // A third failure is not looped over.
         engine.fail(EngineError(ErrorKind.AUDIO_DECODER, "AAC"))
         idle(200)
@@ -239,7 +239,7 @@ class SecondRoundTest {
     @Test
     fun aPhoneThatCannotKeepUpSaysSoOnce() {
         val activity = open()
-        val text = "Телефон не успевает показывать это видео и пропускает кадры"
+        val text = "Устройство не успевает показывать это видео и пропускает кадры"
         idle(4_000)
         engine.dropFrames(60)
         idle(1_000)

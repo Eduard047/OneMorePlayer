@@ -53,7 +53,7 @@
     <string name="empty_title">Нет видео</string>
     <string name="empty_text">Снимите или скачайте видео — оно появится здесь.</string>
     <string name="nothing_found">Ничего не найдено</string>
-    <string name="folder_root">Память телефона</string>
+    <string name="folder_root">Память устройства</string>
     <plurals name="videos_count">
         <item quantity="one">%d видео</item>
         <item quantity="few">%d видео</item>
@@ -80,7 +80,7 @@
     <string name="rotate">Поворот экрана</string>
     <string name="speed">Скорость</string>
     <string name="pip">Картинка в картинке</string>
-    <string name="pip_refused">Телефон не открыл маленькое окно. Разрешите картинку в картинке для %s в настройках телефона</string>
+    <string name="pip_refused">Устройство не открыло маленькое окно. Разрешите картинку в картинке для %s в настройках устройства</string>
     <string name="seek_bar">Позиция воспроизведения</string>
     <string name="time_toggle">Общее или оставшееся время</string>
     <string name="video_surface">Видео. Коснитесь, чтобы показать управление</string>
@@ -120,14 +120,14 @@
     <string name="error_io">Не удалось прочитать файл.</string>
     <string name="error_container">Этот формат файла не поддерживается.</string>
     <string name="error_damaged">Файл повреждён или записан не до конца.</string>
-    <string name="error_video_decoder">Телефон не может показать видео %s.</string>
-    <string name="error_audio_decoder">Телефон не может воспроизвести звук %s.</string>
-    <string name="error_decoder">Телефон не справился с этим файлом.</string>
+    <string name="error_video_decoder">Устройство не может показать видео %s.</string>
+    <string name="error_audio_decoder">Устройство не может воспроизвести звук %s.</string>
+    <string name="error_decoder">Устройство не справилось с этим файлом.</string>
     <string name="error_audio_output">Не удалось вывести звук.</string>
     <string name="error_unknown">Что-то пошло не так при воспроизведении.</string>
-    <string name="unsupported_audio">Телефон не воспроизводит звук %s. Видео пойдёт без звука</string>
-    <string name="audio_switched">Телефон не воспроизводит звук %s. Включил другую дорожку</string>
-    <string name="cannot_keep_up">Телефон не успевает показывать это видео и пропускает кадры</string>
+    <string name="unsupported_audio">Устройство не воспроизводит звук %s. Видео пойдёт без звука</string>
+    <string name="audio_switched">Устройство не воспроизводит звук %s. Включил другую дорожку</string>
+    <string name="cannot_keep_up">Устройство не успевает показывать это видео и пропускает кадры</string>
     <string name="subtitles_offer">Подключать субтитры из этой папки?</string>
     <string name="subtitles_offer_grant">Дать доступ</string>
     <string name="subtitles_offer_refused">Субтитры можно выбрать файлом</string>
@@ -135,7 +135,7 @@
     <string name="subtitles_none_found">В этой папке нет субтитров с таким же названием</string>
     <string name="find_subtitles">Находить субтитры рядом с видео</string>
     <string name="time_of">%1$s / %2$s</string>
-    <string name="unsupported_video">Телефон не может показать видео %s</string>
+    <string name="unsupported_video">Устройство не может показать видео %s</string>
 
     <string name="subtitles_off">Выключены</string>
     <string name="subtitles_open">Открыть файл…</string>
@@ -150,7 +150,7 @@
     <string name="delay_only">Встроенные субтитры сдвигаются только позже</string>
     <string name="smaller">Меньше</string>
     <string name="bigger">Больше</string>
-    <string name="no_file_picker">На телефоне нет приложения для выбора файлов</string>
+    <string name="no_file_picker">На устройстве нет приложения для выбора файлов</string>
     <string name="subtitle_failed">Не удалось прочитать субтитры из этого файла</string>
     <string name="subtitle_lost">Файл субтитров больше недоступен</string>
     <string name="subtitle_other_video">Видео уже другое — субтитры не подключены</string>
@@ -199,7 +199,7 @@
 
     <!-- Sleep guard -->
     <string name="sleep_prompt_title">Засыпаете?</string>
-    <string name="sleep_prompt_text">Коснитесь экрана или встряхните телефон — добавлю 15 минут</string>
+    <string name="sleep_prompt_text">Коснитесь экрана или встряхните устройство — добавлю 15 минут</string>
     <string name="sleep_extended">Таймер продлён на 15 минут</string>
     <string name="sleep_offer">Похоже, вы уснули после %s</string>
     <string name="sleep_offer_other">Похоже, вы уснули после %1$s в «%2$s»</string>
@@ -227,7 +227,7 @@
 
     <!-- Sound -->
     <string name="night_sound">Ночной звук</string>
-    <string name="night_unsupported">Этот телефон не поддерживает ночной звук</string>
+    <string name="night_unsupported">Это устройство не поддерживает ночной звук</string>
     <string name="skip_silence">Пропускать тишину</string>
     <string name="skipped_total">Пропущено тишины: %s</string>
 

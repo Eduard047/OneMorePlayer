@@ -49,6 +49,22 @@ object FilmMap {
     }
 
     const val PINCH_STEP = 1.3f
+
+    /**
+     * Columns and cell width for the largest 16:9 cells that show all [count] frames at once in a
+     * [width] by [height] area, [gap] apart.
+     */
+    fun fit(count: Int, width: Int, height: Int, gap: Int): Pair<Int, Int> {
+        var best = 1 to 0
+        for (columns in 1..count) {
+            val rows = (count + columns - 1) / columns
+            val wide = (width - (columns - 1) * gap) / columns
+            val tall = (height - (rows - 1) * gap) / rows * 16 / 9
+            val cell = minOf(wide, tall)
+            if (cell > best.second) best = columns to cell
+        }
+        return best
+    }
 }
 
 /**

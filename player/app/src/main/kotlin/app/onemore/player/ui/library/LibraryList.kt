@@ -13,6 +13,7 @@ import app.onemore.player.ui.common.WRAP
 import app.onemore.player.ui.common.bold
 import app.onemore.player.ui.common.column
 import app.onemore.player.ui.common.dp
+import app.onemore.player.ui.common.isTablet
 import app.onemore.player.ui.common.label
 import app.onemore.player.ui.common.linear
 import app.onemore.player.ui.common.margins
@@ -98,9 +99,14 @@ class LibraryAdapter(
         val scroller = box.getChildAt(1) as HorizontalScrollView
         val cards = scroller.getChildAt(0) as LinearLayout
         while (cards.childCount > strip.size) cards.removeViewAt(cards.childCount - 1)
-        val width = context.dp(STRIP_CARD_DP)
+        // On a tablet the strip lines up with the grid under it.
+        val width = if (context.isTablet) cellWidth else context.dp(STRIP_CARD_DP)
         while (cards.childCount < strip.size) cards.addView(Card(context, thumbnails), linear(width, WRAP))
-        strip.forEachIndexed { index, tile -> bind(cards.getChildAt(index) as Card, entry(tile, true), width) }
+        strip.forEachIndexed { index, tile ->
+            val card = cards.getChildAt(index) as Card
+            if (card.layoutParams.width != width) card.layoutParams = linear(width, WRAP)
+            bind(card, entry(tile, true), width)
+        }
         return box
     }
 

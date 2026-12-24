@@ -21,6 +21,7 @@ import app.onemore.player.playback.PlaybackController
 import app.onemore.player.ui.common.LabelledRow
 import app.onemore.player.ui.common.MATCH
 import app.onemore.player.ui.common.PanelHost
+import app.onemore.player.ui.common.roomy
 import app.onemore.player.ui.common.Sheet
 import app.onemore.player.ui.common.WRAP
 import app.onemore.player.ui.common.accent
@@ -74,7 +75,7 @@ class PlayerMenus(private val host: Host) {
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
 
     private fun show(title: Int, fill: Sheet.() -> Unit) {
-        host.panels.show(Sheet(context, text(title), fill))
+        host.panels.show(Sheet(context.roomy(), text(title), fill))
     }
 
     private fun close() = host.panels.close()

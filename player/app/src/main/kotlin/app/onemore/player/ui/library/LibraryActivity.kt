@@ -47,6 +47,7 @@ import app.onemore.player.ui.common.BackHandling
 import app.onemore.player.ui.common.MATCH
 import app.onemore.player.ui.common.NoticeLine
 import app.onemore.player.ui.common.PanelHost
+import app.onemore.player.ui.common.isTablet
 import app.onemore.player.ui.common.Sheet
 import app.onemore.player.ui.common.WRAP
 import app.onemore.player.ui.common.accent
@@ -451,7 +452,7 @@ class LibraryActivity : Activity() {
         list.visibility = if (grid.isEmpty()) View.GONE else View.VISIBLE
         val width = body.width - list.paddingLeft - list.paddingRight
         if (listing == null || width <= 0) return
-        val columns = (width / dp(MIN_CARD_DP)).coerceIn(2, 8)
+        val columns = (width / dp(if (isTablet) MIN_TABLET_CARD_DP else MIN_CARD_DP)).coerceIn(2, 8)
 
         // Videos that arrive or go away above must not move what is being looked at.
         val request = listing.request
@@ -749,6 +750,7 @@ class LibraryActivity : Activity() {
 
         private const val REQUEST_ACCESS = 1
         private const val MIN_CARD_DP = 150
+        private const val MIN_TABLET_CARD_DP = 240
         private const val STATE_RATIONALE = "rationale_before_request"
         private const val STATE_FOLDERS = "folders"
         private const val STATE_FOLDER = "folder"

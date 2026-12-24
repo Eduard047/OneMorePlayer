@@ -24,6 +24,7 @@ import app.onemore.player.ui.common.column
 import app.onemore.player.ui.common.dp
 import app.onemore.player.ui.common.frame
 import app.onemore.player.ui.common.iconButton
+import app.onemore.player.ui.common.isTablet
 import app.onemore.player.ui.common.label
 import app.onemore.player.ui.common.linear
 import app.onemore.player.ui.common.margins
@@ -104,7 +105,12 @@ class ControlsView(context: Context, private val actions: Actions) : FrameLayout
         for (i in 0 until buttons.childCount) buttons.getChildAt(i).layoutParams = linear(0, WRAP, 1f)
         bottom = context.column(timeline, buttons)
         timeline.layoutParams = linear(MATCH, WRAP)
-        buttons.layoutParams = linear(MATCH, WRAP)
+        // Across a tablet the three would drift into the corners.
+        buttons.layoutParams = if (context.isTablet) {
+            linear(dp(480), WRAP).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        } else {
+            linear(MATCH, WRAP)
+        }
         bottom.background = gradient(GradientDrawable.Orientation.BOTTOM_TOP)
         addView(bottom, frame(MATCH, WRAP, Gravity.BOTTOM))
     }

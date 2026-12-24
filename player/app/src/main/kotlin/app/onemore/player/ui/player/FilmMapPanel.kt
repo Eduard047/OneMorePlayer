@@ -25,6 +25,7 @@ import app.onemore.player.ui.common.bold
 import app.onemore.player.ui.common.dp
 import app.onemore.player.ui.common.frame
 import app.onemore.player.ui.common.iconButton
+import app.onemore.player.ui.common.isTablet
 import app.onemore.player.ui.common.label
 import app.onemore.player.ui.common.linear
 import app.onemore.player.ui.common.margins
@@ -158,6 +159,37 @@ class FilmMapPanel(
 
     private fun updateColumns() {
         grid.numColumns = columns
+    }
+
+    /** A tablet shows all the frames at once, as large as the window takes them. */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (context.isTablet) fit(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun fit(width: Int, height: Int) {
+        val header = getChildAt(0)
+        val inside = width - paddingLeft - paddingRight
+        header.measure(
+            MeasureSpec.makeMeasureSpec(inside, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+        )
+        val gap = dp(6)
+        val edge = dp(12)
+        val across = inside - 2 * edge
+        val down = height - paddingTop - paddingBottom - header.measuredHeight - dp(4) - edge
+        val (count, cell) = FilmMap.fit(times.size, across, down, gap)
+        // Too small to make anything out: keep the usual columns and scroll.
+        if (cell < dp(140)) {
+            grid.numColumns = columns
+            grid.setPadding(edge, dp(4), edge, edge)
+            return
+        }
+        val rows = (times.size + count - 1) / count
+        val side = edge + (across - count * cell - (count - 1) * gap) / 2
+        val spare = down - rows * (cell * 9 / 16) - (rows - 1) * gap
+        grid.numColumns = count
+        grid.setPadding(side, dp(4) + maxOf(0, spare / 2), side, edge)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration?) {
