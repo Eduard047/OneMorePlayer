@@ -10,6 +10,7 @@
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CFBundleLocalizations</key><array><string>en</string><string>ru</string><string>uk</string></array>
 	<key>LSApplicationCategoryType</key><string>public.app-category.video</string>
+	<key>NSHumanReadableCopyright</key><string>© 2026 Eduard Martynenko</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

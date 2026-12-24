@@ -2991,6 +2991,29 @@
         }
       }
     },
+    "notice.allow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити"
+          }
+        }
+      }
+    },
     "notice.analyzing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3033,6 +3056,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Закладку %@ видалено"
+          }
+        }
+      }
+    },
+    "notice.folder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access to the folder?\nSubtitles and the next episode will be found."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить доступ к папке?\nТогда найдутся субтитры рядом и следующая серия."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити доступ до папки?\nТоді знайдуться субтитри поруч і наступна серія."
           }
         }
       }

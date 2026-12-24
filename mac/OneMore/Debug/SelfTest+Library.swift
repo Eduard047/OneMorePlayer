@@ -4,8 +4,10 @@ import PlayerCore
 
 /// Библиотека и фишки плеера настоящими событиями.
 extension SelfTest {
-    private var media: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../qa/media").standardizedFileURL
+    /// В песочнице репозиторий не читается: OM_MEDIA указывает на копию в контейнере.
+    var media: URL {
+        if let path = ProcessInfo.processInfo.environment["OM_MEDIA"] { return URL(fileURLWithPath: path) }
+        return URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../qa/media").standardizedFileURL
     }
 
     private func type(_ text: String) {

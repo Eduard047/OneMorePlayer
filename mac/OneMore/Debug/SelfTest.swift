@@ -146,14 +146,17 @@ final class SelfTest {
         }
         Task {
             await run()
-            if !["pass3", "smart", "engine", "cloud", "realcloud"].contains(where: CommandLine.arguments.contains) { await pass3() }
-            if !["pass3", "smart", "engine", "cloud", "realcloud"].contains(where: CommandLine.arguments.contains) { await cloudSuite() }
+            if !["pass3", "smart", "engine", "cloud", "realcloud", "access"].contains(where: CommandLine.arguments.contains) { await pass3() }
+            // До iCloud: его последняя проверка выходит из приложения и глушит движок.
+            if !["pass3", "smart", "engine", "cloud", "realcloud", "access"].contains(where: CommandLine.arguments.contains) { await accessSuite() }
+            if !["pass3", "smart", "engine", "cloud", "realcloud", "access"].contains(where: CommandLine.arguments.contains) { await cloudSuite() }
             sheet(shots.filter { ["badge", "panel", "endcard", "error"].contains($0.0) }, columns: 2, name: "sheet.png")
-            sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet2.png")
+            sheet(shots.filter { !["badge", "panel"].contains($0.0) && !$0.0.hasPrefix("s45-") && !$0.0.hasPrefix("s5b-") && !$0.0.hasPrefix("access-") }, columns: 3, name: "sheet2.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-") }, columns: 3, name: "sheet4.png")
             sheet(shots.filter { $0.0.hasPrefix("s5b-subtitles") || $0.0.hasPrefix("s5b-small-") }, columns: 3, name: "sheet5.png")
             sheet(shots.filter { $0.0.hasPrefix("s45-") }, columns: 3, name: "sheet3.png")
             sheet(shots.filter { $0.0.hasPrefix("p3-") }, columns: 4, name: "sheet7.png")
+            sheet(shots.filter { $0.0.hasPrefix("access-") }, columns: 3, name: "sheet9.png")
             print("SELFTEST итог: проверок \(checks), провалов \(failures)")
             fflush(stdout)
             UserDefaults.standard.setPersistentDomain(saved, forName: domain)
@@ -163,6 +166,7 @@ final class SelfTest {
 
     private func run() async {
         if CommandLine.arguments.contains("engine") { await engineSuite(); return }
+        if CommandLine.arguments.contains("access") { await accessSuite(); return }
         // «--only smart»: только проверки этапа 5b.
         if CommandLine.arguments.contains("smart") { await stage5b(); return }
         if CommandLine.arguments.contains("pass3") { await pass3(); return }

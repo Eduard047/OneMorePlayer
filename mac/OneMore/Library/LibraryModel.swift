@@ -21,7 +21,7 @@ struct LibraryRoot: Codable, Equatable, Sendable {
     /// Закладка находит переименованное и перенесённое.
     var url: URL {
         var stale = false
-        if let bookmark, let url = try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI], relativeTo: nil,
+        if let bookmark, let url = try? URL(resolvingBookmarkData: bookmark, options: Sandbox.resolution, relativeTo: nil,
                                             bookmarkDataIsStale: &stale) { return url.standardizedFileURL }
         return URL(fileURLWithPath: path)
     }
@@ -75,13 +75,15 @@ final class LibraryModel: ObservableObject {
     private let defaults: UserDefaults
     let store: WatchStore
     let thumbnails: Thumbnails
+    let access: FileAccess
     private var scan = 0
     private var stream: FSEventStreamRef?
     private var visible = true
 
-    init(defaults: UserDefaults, store: WatchStore, cache: URL?) {
+    init(defaults: UserDefaults, store: WatchStore, cache: URL?, sandboxed: Bool = Sandbox.active) {
         self.defaults = defaults
         self.store = store
+        access = FileAccess(defaults: defaults, sandboxed: sandboxed)
         thumbnails = Thumbnails(folder: cache ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("app.onemore.player.mac/thumbs"))
         sort = LibrarySort(rawValue: defaults.string(forKey: "librarySort") ?? "") ?? .date
@@ -100,6 +102,7 @@ final class LibraryModel: ObservableObject {
 #if DEBUG
     /// Самопроверке нужен пустой список без фильма владельца.
     func reset() {
+        roots.forEach { access.release($0.path) }
         roots = []
         hidden = []
         save()
@@ -125,8 +128,15 @@ final class LibraryModel: ObservableObject {
             let covered = roots.contains { root in
                 root.url.path == url.path || (root.isFolder && url.path.hasPrefix(root.url.path + "/"))
             }
-            if covered { continue }
-            let data = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+            if covered {
+                // Открыто снова: прежняя закладка могла перестать открываться, а сейчас доступ есть.
+                if access.sandboxed, let i = roots.firstIndex(where: { $0.path == url.path }), let data = access.bookmark(url) {
+                    roots[i].bookmark = data
+                    changed = true
+                }
+                continue
+            }
+            let data = access.bookmark(url)
             roots.append(LibraryRoot(bookmark: data, path: url.path, isFolder: directory.boolValue))
             changed = true
         }
@@ -150,7 +160,9 @@ final class LibraryModel: ObservableObject {
 
     /// Только из списка: файлы на диске не трогаются.
     func remove(_ path: String) {
+        let gone = roots.filter { $0.url.path == path }.map(\.path)
         roots.removeAll { $0.url.path == path }
+        if !gone.isEmpty { (gone + [path]).forEach(access.release) }
         if roots.contains(where: { $0.isFolder && path.hasPrefix($0.url.path + "/") }) { hidden.insert(path) }
         if selection?.hasSuffix(path) == true { selection = nil }
         save()
@@ -160,6 +172,10 @@ final class LibraryModel: ObservableObject {
     // MARK: чтение
 
     func reload() {
+        // В песочнице читается только то, к чему открыт доступ; не открывшееся пробуется снова.
+        var renewed = false
+        for i in roots.indices where access.hold(&roots[i]) { renewed = true }
+        if renewed { save() }
         scan += 1
         let current = scan, roots = roots, hidden = hidden
         loading = true

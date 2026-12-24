@@ -14,7 +14,7 @@ struct NoticeView: View {
         let notice = model.noticeText(kind)
         VStack {
             HStack(spacing: 10) {
-                if !notice.text.isEmpty { Text(notice.text).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+                if !notice.text.isEmpty { Text(notice.text).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                 if let button = notice.button {
                     Button { model.acceptNotice(kind) } label: {
                         HStack(spacing: 6) {
@@ -44,6 +44,8 @@ struct ActionNotice {
     let button: String
     var key: String?
     let end: Double?
+    /// Плашку закрыли крестиком.
+    var close: (() -> Void)?
     let action: () -> Void
 }
 
@@ -54,7 +56,7 @@ struct ActionNoticeView: View {
     var body: some View {
         HStack(spacing: 10) {
             // В мини-окне помещается только сама кнопка.
-            if !model.compact { Text(notice.text).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+            if !model.compact { Text(notice.text).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
             Button(action: notice.action) {
                 HStack(spacing: 6) {
                     Text(notice.button).lineLimit(1)
@@ -64,7 +66,7 @@ struct ActionNoticeView: View {
             }
             .buttonStyle(AccentButton())
             .fixedSize()
-            CloseButton { model.actionNotice = nil }
+            CloseButton { notice.close?(); model.actionNotice = nil }
         }
         .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 6)
         .background(RoundedRectangle(cornerRadius: 18).fill(Color.black.opacity(0.85)))

@@ -30,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if SeekTest.runIfAsked(arguments, extra: extra) { return }
         if arguments.contains("--mute") { extra.append(("mute", "yes")) }
+        let report = arguments.contains("--access")
+        if report { extra.append(("mute", "yes")) }
         let probe = ProcessInfo.processInfo.environment["OM_LAUNCH_PROBE"] != nil
         if probe { extra.append(("mute", "yes")); storeURL = SelfTest.directory.appendingPathComponent("probe.json") }
         let selftest = arguments.first == "--selftest" || arguments.first == "--store"
@@ -76,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onOpen = { [weak self] in self?.chooseFile() }
         model.onAdd = { [weak self] in self?.chooseSources() }
         model.onOpenSubtitles = { [weak self] in self?.chooseSubtitles() }
+        model.onAllowFolder = { [weak self] folder, done in self?.chooseFolder(folder, done: done) }
         model.onOpenSettings = { [weak self] in self?.showSettings() }
         model.onSettings = { [weak self] in self?.buildMenu() }
         buildMenu()
@@ -98,6 +101,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 stamp("playing")
                 NSApp.terminate(nil)
             }
+            return
+        }
+#endif
+#if DEBUG
+        if report {
+            model.showsTutorial = false
+            if arguments.contains("--reset") { model.library.reset() }
+            controller.window.orderBack(nil)
+            // Открытое из Finder приходит раньше или позже этой строки: оба пути те же, что у человека.
+            if let url = pending { if url.hasDirectoryPath { model.receive([url]) } else { model.open(url) } }
+            Task { await AccessReport.run(model, arguments: arguments) }
             return
         }
 #endif
@@ -197,6 +211,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model?.soundShown = false
         pick(["srt", "vtt", "ass", "ssa", "sub"]) { [weak self] in
             if let url = $0.first { self?.model?.addSubtitles(url) }
+        }
+    }
+
+    /// Песочница: папку человек разрешает сам, диалог уже стоит на ней.
+    private func chooseFolder(_ folder: URL, done: @escaping (URL?) -> Void) {
+        guard openPanel == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.directoryURL = folder
+        panel.prompt = L("notice.allow")
+        openPanel = panel
+        panel.begin { [weak self] response in
+            self?.openPanel = nil
+            done(response == .OK ? panel.url : nil)
         }
     }
 

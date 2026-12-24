@@ -46,6 +46,8 @@ final class PlayerModel: ObservableObject {
     var onToggleOnTop: (() -> Void)?
     var onOpen: (() -> Void)?
     var onAdd: (() -> Void)?
+    /// Песочница: диалог, стоящий на папке видео. nil в ответе: отменён.
+    var onAllowFolder: ((URL, @escaping (URL?) -> Void) -> Void)?
     var onScreen: ((Bool) -> Void)?
     var onChange: (() -> Void)?
 
@@ -68,8 +70,8 @@ final class PlayerModel: ObservableObject {
     var unlockWork: DispatchWorkItem?
     var savedEnd = 0.0
     /// Самопроверка пишет во временную папку, а не в ~/Movies и ~/Pictures.
-    var moviesFolder = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
-    var picturesFolder = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0].appendingPathComponent("One More")
+    var moviesFolder = Sandbox.folder(.moviesDirectory).appendingPathComponent("One More")
+    var picturesFolder = Sandbox.folder(.picturesDirectory).appendingPathComponent("One More")
 
     // Умные функции (PlayerModel+Smart).
     @Published var nightSound = false
@@ -313,19 +315,23 @@ final class PlayerModel: ObservableObject {
         engine.play()
         showPanel()
         loadTracks(memory)
+        offerFolderAccess()
         if showsTutorial && !defaults.bool(forKey: "tutorialDone") && tutorial == nil { startTutorial() }
         onChange?()
     }
 
-    private func loadTracks(_ memory: FolderMemory) {
+    /// late: видео уже идёт, а доступ к папке только что получен; выбранное человеком не меняется.
+    private func loadTracks(_ memory: FolderMemory, late: Bool = false) {
         guard let url else { return }
         let current = generation
+        let chosen = library.access.subtitle(for: url)
         Task {
             var list = await engine.tracks()
             guard current == generation else { return }
             // Файл субтитров рядом (в том числе в папке Subs): для показа и для «Что он сказал?».
             let found = await Task.detached { () -> (URL, [SubtitleCue])? in
-                guard let file = SubtitleMatch.find(for: url, language: systemLanguage), let data = try? Data(contentsOf: file) else { return nil }
+                guard let file = chosen ?? SubtitleMatch.find(for: url, language: systemLanguage),
+                      let data = try? Data(contentsOf: file) else { return nil }
                 return (file, SubtitleParser.parse(data))
             }.value
             guard current == generation else { return }
@@ -333,7 +339,11 @@ final class PlayerModel: ObservableObject {
                 cues = found
                 timeline = SubtitleTimeline(cues: found, offset: subtitleShift)
                 // Рядом с видео mpv находит файл сам; из папки Subs добавляется здесь.
-                if !list.subtitles.contains(where: { $0.file != nil }) { engine.addSubtitle(file, select: false); list = await engine.tracks() }
+                // Выбранного руками mpv сам не подхватит, даже если рядом есть другой.
+                if !list.subtitles.contains(where: { chosen == nil ? $0.file != nil : $0.file == file.path }) {
+                    engine.addSubtitle(file, select: false)
+                    list = await engine.tracks()
+                }
             }
             guard current == generation else { return }
             if memory.audioLanguage != nil || memory.audioName != nil,
@@ -341,7 +351,7 @@ final class PlayerModel: ObservableObject {
                 engine.selectAudio(id); list.selectedAudio = id
             }
             // Встроенные только по выбору (этому или запомненному для папки); файл рядом виден сразу, пока не выключили.
-            if memory.subtitlesOn != false {
+            if memory.subtitlesOn != false && !(late && list.selectedSubtitle != nil) {
                 let remembered = memory.wantsEmbeddedSubtitles
                     ? TrackMatch.best(list.subtitles.map(Self.candidate), language: memory.subtitleLanguage, name: memory.subtitleName) : nil
                 let beside = list.subtitles.first { $0.file != nil && $0.file == found?.0.path } ?? list.subtitles.first { $0.file != nil }
@@ -351,6 +361,32 @@ final class PlayerModel: ObservableObject {
             onChange?()
             needAnalysis()
         }
+    }
+
+    // MARK: доступ к папке (песочница)
+
+    /// Открыт один файл: субтитры и следующую серию видно только после разрешения на папку.
+    private func offerFolderAccess() {
+        guard let url, library.access.shouldOffer(for: url) else { return }
+        let folder = url.deletingLastPathComponent()
+        // Не offer(): строка «продолжаем с места» должна остаться, плашка встанет после неё.
+        actionNotice = ActionNotice(text: L("notice.folder"), button: L("notice.allow"), end: nil,
+                                    close: { [weak self] in self?.library.access.decline(folder.path) }) { [weak self] in
+            self?.actionNotice = nil
+            self?.onAllowFolder?(folder) { picked in
+                if let picked { self?.folderAllowed(picked) } else { self?.library.access.decline(folder.path) }
+            }
+        }
+    }
+
+    /// Очередь и субтитры рядом подхватываются, видео не переоткрывается.
+    func folderAllowed(_ folder: URL) {
+        library.access.allow(folder)
+        guard let url else { return }
+        queue = VideoFiles.siblings(of: url)
+        queueInfo = PlayQueue.around(url.path, in: queue.map { QueueItem(id: $0.path, name: $0.lastPathComponent) })
+        if ready { loadTracks(memoryKey.map { store.folderMemory($0) } ?? FolderMemory(), late: true) }
+        onChange?()
     }
 
     private static func candidate(_ t: TrackOption) -> TrackMatch.Candidate {
@@ -646,6 +682,7 @@ final class PlayerModel: ObservableObject {
         userTouched()
         let current = generation
         engine.addSubtitle(file, select: true)
+        if let url { library.access.remember(subtitle: file, for: url) }
         remember { $0.subtitlesOn = true; $0.subtitleLanguage = nil; $0.subtitleName = nil }
         Task {
             let parsed = await Task.detached { (try? Data(contentsOf: file)).map { SubtitleParser.parse($0) } ?? [] }.value

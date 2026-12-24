@@ -23,21 +23,30 @@ targets:
       base:
         PRODUCT_NAME: "One More"
         PRODUCT_MODULE_NAME: OneMoreMac
-        PRODUCT_BUNDLE_IDENTIFIER: app.onemore.player.mac
+        PRODUCT_BUNDLE_IDENTIFIER: "$(OM_BUNDLE_ID_$(OM_STORE))"
         ARCHS: arm64
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: OneMore/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "1.2"
-        CURRENT_PROJECT_VERSION: 6
+        MARKETING_VERSION: "1.3"
+        CURRENT_PROJECT_VERSION: 7
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
         # iCloud только с настоящей командой (ad-hoc с этим правом не запускается): xcodebuild ... OM_ICLOUD=YES DEVELOPMENT_TEAM=<team> CODE_SIGN_IDENTITY="Apple Development"
         OM_ICLOUD: NO
-        OM_ENTITLEMENTS_YES: OneMore-iCloud.entitlements
-        CODE_SIGN_ENTITLEMENTS: "$(OM_ENTITLEMENTS_$(OM_ICLOUD))"
+        OM_ENTITLEMENTS_ICLOUD_YES: OneMore-iCloud.entitlements
+        # Mac App Store, песочница: OM_STORE=YES с настоящей командой (iCloud внутри), OM_STORE=TEST для проверки на этом Mac (ad-hoc, без iCloud).
+        # Свои bundle id: система не переносит настройки обычной сборки в контейнер песочницы.
+        OM_STORE: NO
+        OM_ENTITLEMENTS_NO: "$(OM_ENTITLEMENTS_ICLOUD_$(OM_ICLOUD))"
+        OM_ENTITLEMENTS_YES: OneMore-Store.entitlements
+        OM_ENTITLEMENTS_TEST: OneMore-Sandbox.entitlements
+        OM_BUNDLE_ID_NO: app.onemore.player.mac
+        OM_BUNDLE_ID_YES: app.onemore.player
+        OM_BUNDLE_ID_TEST: app.onemore.player.sandbox
+        CODE_SIGN_ENTITLEMENTS: "$(OM_ENTITLEMENTS_$(OM_STORE))"
       configs:
         Release:
           ENABLE_HARDENED_RUNTIME: YES
